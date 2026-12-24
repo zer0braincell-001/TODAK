@@ -42,7 +42,8 @@ Nama, lencana, rekor, dan zona yang terbuka disimpan di `localStorage` browser p
 - `index.html`: tampilan dan gaya
 - `game.js`: seluruh kode game
 - `sprites/`: gambar hasil build
-- `logo/`, `favicon.png`, `ikon-192.png`, `apple-touch-icon.png`: logo dan ikon situs
+- `logo/`, `favicon.png`, `ikon-*.png`, `apple-touch-icon.png`: logo dan ikon situs
+- `manifest.webmanifest`: supaya game bisa dipasang di layar utama HP dan terbuka penuh
 - `pratinjau.png`: gambar yang muncul saat tautan dibagikan
 - `todak.px.js`: sumber semua gambar, dibuat dengan [claude-pxl](https://github.com/crsolver/claude-pxl)
 - `*.woff2`: font Pixelify Sans dan Jersey 15, lisensinya ada di `pixelify-LICENSE.txt` dan `jersey15-LICENSE.txt`

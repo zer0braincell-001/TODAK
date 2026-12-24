@@ -231,6 +231,7 @@ function spawn(k, x, y) {
 function startWave(n) {
   G.wave = n; G.luka = false; if (!G.tide) MAIN.deep = max(MAIN.deep, depthOf(n)); G.queue = waveList(n); G.spawnT = 0.7; G.clearT = 0; G.marks = []; G.shots = []; G.tent = []; G.lures = []; G.black = 0; G.out = 0; G.mode = "play"; P.shield = [0, 1, 1, 2][lvl("gelembung")];
   if (stageOf(n) !== G.stage) setStage(stageOf(n));
+  for (const k in G.ups) for (let i = 1; i <= G.ups[k]; i++) unlock(`t:${k}:${i}`);
   G.ph = null; G.alarm = false; G.hearts = []; if (PALUNG(n)) startPalung(n);
   G.banner = { s: eff(n) === 20 ? "LEVIATHAN TIDUR" : G.tide && n % 5 === 1 && n > 1 ? MODS[mod()][0].toUpperCase() : G.ph ? "SSST, PELAN" : BOSS[G.queue[0]] || "GELOMBANG " + n, t: 2 }; SFX.wave();
   P.ch = maxCh(); G.save = { wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
@@ -238,7 +239,8 @@ function startWave(n) {
 function newGame(from, tide) {
   audio(); resetPlayer(); Object.assign(G, { mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
   if (from) { Object.assign(G, { score: from.score, pearls: from.pearls, ups: { ...from.ups }, tide: !!from.tide, tides: from.tides || [], from: from.from || 0, tw: from.tw || 0 }); P.hp = from.hp; P.maxHp = from.maxHp; }
-  show(null); startWave(from ? from.wave : 1); pals();
+  if (!from && !tide && !MAIN.tut) return startTut();
+  G.tut = null; show(null); startWave(from ? from.wave : 1); pals();
 }
 // pindah zona: todak menyelam, layar gelap, lalu dasar laut baru muncul
 function dive(n) { G.mode = "dive"; G.dv = 0; G.next = n; G.d0 = depthOf(G.wave); P.vx = P.vy = P.dash = 0; G.gems = []; G.clouds = []; G.fx = []; G.parts = []; SFX.dive(); show("dive"); }
@@ -305,6 +307,7 @@ function readInput() {
 // ---------------------------------------------------------------- pemain
 function dash(aim) {
   if (P.dead || P.dash > 0.05 || G.mode !== "play") return;
+  if (G.tut && !DEMO && G.tut.s === 1 && (P.ch >= 1 || P.freeN > 0)) G.tut.n++;
   const free = P.freeT > 0 && P.freeN > 0;
   if (P.ch < 1 && !free) { tone(140, 110, 0.06, "square", 0.08); P.noCh = 0.3; return; }
   let a = aim ?? P.a, bd = aim === undefined ? 0 : 0.2, best = null;
@@ -728,6 +731,7 @@ function leviHit(f, ox, oy, tx, ty, wide) {
 
 // ---------------------------------------------------------------- alur permainan
 function director(dt) {
+  if (G.tut) return tutor(dt);
   if (G.mode !== "play" || P.dead) return;
   G.spawnT -= dt;
   if (G.queue.length && G.spawnT <= 0 && G.foes.length + G.marks.length < (G.stage === 2 ? min(9, 7 + floor((G.wave - 11) / 3)) : min(G.wave > 20 ? 11 : 99, 5 + floor(G.wave * 0.8)))) {
@@ -784,13 +788,13 @@ function gameOver(win) {
 }
 function show(id) {
   for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale"]) $(s).hidden = s !== id;
-  $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
+  $("tut").hidden = !!id || !G.tut || G.tut.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
 }
 
 function pause() { if (G.mode !== "play") return; G.mode = "stop"; IN.joy = null; for (const k in keys) keys[k] = 0; $("have").innerHTML = UPK.filter(lvl).map((k) => `<li>${icon(k)}<span>${UPS[k][0]}${UPS[k][3] ? "" : " " + lvl(k)}</span></li>`).join(""); show("stop"); $("resume").focus({ preventScroll: true }); }
 function resume() { G.mode = "play"; show(null); }
 function menu() {
-  G.mode = "menu"; G.save = null; Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
+  G.mode = "menu"; G.save = null; G.tut = null; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
   $("k1").innerHTML = touchUI ? "<b>Geser layar</b> untuk berenang" : "<b>WASD</b> atau panah untuk berenang"; $("k2").innerHTML = touchUI ? "<b>Tombol Tusuk</b> melesat ke arah hadap" : "<b>Spasi</b> menusuk ke arah hadap, <b>klik</b> ke arah kursor";
   for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; $("best").hidden = !G.best; $("best").textContent = "Rekor " + G.best.toLocaleString("id-ID"); show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!MAIN.asked) askName();
@@ -804,7 +808,8 @@ let BOOK = {}; try { BOOK = JSON.parse(localStorage.getItem("todak.buku")) || {}
 const keep = () => { try { localStorage.setItem("todak.buku", JSON.stringify(BOOK)); } catch {} };
 const TOAST = []; let toastT = 0;
 // nilai: 1 = baru terbuka, 2 = sudah dibuka pemain
-function unlock(id, k) { if (DEMO || G.mode !== "play" || BOOK[id]) return; BOOK[id] = 1; keep(); if (k) { TOAST.push(k); reach(); } }
+function unlock(id, k) { if (DEMO || G.tut || BOOK[id] || (G.mode !== "play" && id[0] !== "t")) return; // talent dipilih di layar pilihan, bukan saat bermain
+  BOOK[id] = 1; keep(); if (k) { TOAST.push(k); reach(); } }
 const MOVES = { martil: { charge: 0, stun: 1 }, raksasa: { call: 0, swell: 1, charge: 2 }, martil_merah: { charge: 0 }, sungut_raksasa: { charge: 0, suck: 1, padam: 2 }, leviathan: { tidur: 0, charge: 1, coil: 2, spit: 3 } };
 function watchBoss() { const B = G.boss; if (!B || DEMO) return; const i = MOVES[B.k]?.[B.st]; if (i !== undefined) unlock(`b:${B.k}:${i}`); if (B.segs && !weakLeft(B).length) unlock("b:leviathan:4"); }
 function toasts(dt) {
@@ -1140,13 +1145,14 @@ const reach = () => { for (const k of LENK) { const c = LEN[k][2]; if (c && !MAI
 // kabar lencana baru: tampil di atas layar apa pun, satu per satu
 function medals(dt) {
   medalT -= dt; if (medalT > 0) return; const el = $("medal"), q = MEDALQ.shift(); if (!q) { el.hidden = true; return; }
+  el.classList.toggle("pesan", !!q.t); if (q.t) { el.classList.remove("mini"); el.innerHTML = `<b>${q.t}</b><i>${q.p}</i>`; el.hidden = false; medalT = 6; return; }
   const [k, naik] = q; el.innerHTML = `${medal(k)}<small>Lencana baru</small><b>${LEN[k][0]}</b><i>${naik ? "Gelarmu naik: " + naik : LEN[k][1]}</i>`; el.hidden = false; const mini = G.mode === "play" && G.foes.length > 0; el.classList.toggle("mini", mini); medalT = mini ? 2.6 : 3.6; // di tengah pertarungan cukup kecil supaya musuh tetap terlihat
   if (!calm) el.animate([{ transform: "translate(-50%,-130%)" }, { transform: "translate(-50%,0)" }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1)" });
   [587.3, 740, 880, 1174.7].forEach((f, i) => tone(f, f, i > 2 ? 0.5 : 0.12, "triangle", 0.16, i * 0.09));
 }
 // ---- pencatat, dipanggil dari alur permainan
 function tally(f) {
-  if (DEMO || G.mode !== "play") return; MAIN.kill++; if (f.k === "kepiting") MAIN.crab++; if (G.combo > MAIN.combo) MAIN.combo = G.combo;
+  if (DEMO || G.tut || G.mode !== "play") return; MAIN.kill++; if (f.k === "kepiting") MAIN.crab++; if (G.combo > MAIN.combo) MAIN.combo = G.combo;
   if (isBoss(f)) { MAIN.bos++; award({ martil: "martil", raksasa: "raksasa", sungut_raksasa: "sungut", leviathan: "levi", martil_merah: "merah" }[f.k]); if (f.k === "leviathan" && !G.tide && G.from === 0) award("utuh"); }
   reach();
 }
@@ -1177,18 +1183,66 @@ function lenPage(i) {
 }
 const mePage = () => `<h3>${MAIN.nama || "Tanpa nama"}</h3><p class="sub">${gelar()}</p><dl class="stat"><dt class="x">Lencana</dt><dd class="x">${lenN()} dari ${LENK.length}</dd><dt>Waktu main</dt><dd>${lama(MAIN.dt)}</dd><dt>Musuh kalah</dt><dd>${angka(MAIN.kill)}</dd><dt>Bos kalah</dt><dd>${angka(MAIN.bos)}</dd><dt>Combo terbaik</dt><dd>${MAIN.combo}</dd><dt>Terdalam</dt><dd>${angka(MAIN.deep)} meter</dd><dt class="x">Rekor skor</dt><dd class="x">${angka(G.best)}</dd><dt class="x">Endless tide</dt><dd class="x">${TB.wave ? "Gelombang " + TB.wave : "Belum pernah"}</dd><dt class="x">Tumbang</dt><dd class="x">${angka(MAIN.mati)} kali</dd></dl><div class="chips"><button data-nama>${MAIN.nama ? "Ganti nama" : "Isi nama"}</button></div>`;
 
+// ---------------------------------------------------------------- latihan singkat
+// Tiga langkah sebelum gelombang pertama: berenang, menusuk, mengenai musuh. Tiap langkah selesai kalau benar-benar dilakukan.
+const KOTAK = (s, k) => `<span class="key${k ? " " + k : ""}">${s}</span>`;
+const TUT = [
+  { t: "Berenang", hp: "Tahan jari di mana saja, lalu geser.", kb: "Pakai W A S D atau tombol panah.", gHp: `<span class="stik"><span></span></span>`, gKb: `<span class="wasd">${KOTAK("W", "u") + KOTAK("A", "l") + KOTAK("S", "d") + KOTAK("D", "r")}</span>` },
+  { t: "Tusuk dua kali", hp: "Pencet tombol Tusuk. Kamu melesat lurus ke arah badanmu menghadap.", kb: "Pencet Spasi. Kamu melesat lurus ke arah badanmu menghadap. Klik mouse melesat ke kursor.", gHp: `<span class="bulat">Tusuk</span>`, gKb: KOTAK("Spasi", "sp") },
+  { t: "Kena musuh", hp: "Hadapkan paruhmu ke piranha, lalu tusuk. Musuh yang kalah mengisi ulang tusukanmu.", gHp: "<canvas></canvas>" },
+];
+function startTut() {
+  setStage(0); Object.assign(G, { wave: 1, queue: [], marks: [], foes: [], shots: [], gems: [], tent: [], lures: [], hearts: [], ph: null, clearT: 0, black: 0, out: 0, banner: null, save: null, from: 0 }); P.ch = maxCh();
+  G.tut = { s: 0, n: 0, x: P.x, y: P.y, ui: null, end: 0 }; show(null); drawTut();
+}
+function drawTut() {
+  const T = G.tut, S = TUT[T.s]; T.ui = touchUI; $("tutG").innerHTML = touchUI ? S.gHp : S.gKb || S.gHp; $("tutT").textContent = S.t; $("tutP").textContent = touchUI ? S.hp : S.kb || S.hp;
+  $("tutN").innerHTML = TUT.map((_, i) => `<span class="${i < T.s ? "ok" : i === T.s ? "kini" : ""}"></span>`).join(""); $("dash").classList.toggle("ajak", T.s === 1); const c = $("tutG").querySelector("canvas"); if (c) iconOf(c, "piranha");
+}
+function tutor(dt) {
+  const T = G.tut; P.inv = max(P.inv, 0.2);
+  if (T.end) { T.end -= dt; if (T.end <= 0) endTut(); return; }
+  if (T.ui !== touchUI) drawTut();
+  if (T.s === 0) { for (const k of "uldr") $("tutG").querySelector(".key." + k)?.classList.toggle("on", !!keys[k]); if (hypot(IN.x, IN.y) > 0.2) T.n += hypot(P.x - T.x, P.y - T.y); T.x = P.x; T.y = P.y; if (T.n > 150) nextTut(); }
+  else if (T.s === 1) { if (T.n > 1 && P.dash <= 0) nextTut(); }
+  else if (!G.foes.length) { SFX.heal(); G.banner = { s: "SIAP!", t: 1.1 }; $("tut").hidden = true; T.end = 1.1; }
+}
+function nextTut() {
+  const T = G.tut; T.s++; T.n = 0; SFX.pearl(); drawTut();
+  if (T.s === 2) { let q, best = 1e9; for (let i = 0; i < 90; i++) { const c = spot(75), l = hypot(c[0] - P.x, c[1] - P.y), d = hypot(c[0] - AW / 2, c[1] - AH / 2) + (l > 125 ? 500 + l : 0); if (d < best) { best = d; q = c; } } const f = spawn("piranha", ...q); f.hold = 1; f.a = atan2(P.y - f.y, P.x - f.x); burst(f.x, f.y, 10, 70); P.ch = maxCh(); }
+}
+function endTut() { if (!G.tut) return; G.tut = null; MAIN.tut = 1; keepMain(); $("dash").classList.remove("ajak"); resetPlayer(); Object.assign(G, { foes: [], gems: [], score: 0, combo: 0, pearls: 0 }); show(null); startWave(1); pals(); }
+$("tutX").onclick = () => { audio(); endTut(); };
+$("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; newGame(); };
+
+// ---------------------------------------------------------------- layar penuh
+// Browser hanya mengizinkan layar penuh setelah ada sentuhan, jadi dinyalakan saat "Main" dipencet, bukan saat halaman dibuka.
+const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
+const STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || (IPHONE && TOPWIN));
+let fsOff = false, fsSelf = false; try { fsOff = localStorage.getItem("todak.layar") === "0"; } catch {}
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull() { if (!FSOK || isFull()) return; try { const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" }); p?.then?.(() => screen.orientation?.lock?.("landscape")?.catch?.(() => {})).catch(() => {}); } catch {} }
+function autoFull() { if (!fsOff && !STAND) goFull(); }
+const drawFull = () => { const on = isFull(); $("full").innerHTML = `<svg viewBox="0 0 12 12"><path d="${on ? "M3 1h2v4H1V3h2zM7 1h2v2h2v2H7zM1 7h4v4H3V9H1zM7 7h4v2H9v2H7z" : "M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"}"/></svg>`; $("full").setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh"); };
+$("full").onclick = () => {
+  audio(); $("full").blur(); if (!FSOK) return void MEDALQ.unshift({ t: "Layar penuh di iPhone", p: "Pencet Bagikan di Safari, lalu Tambah ke Layar Utama, dan buka dari sana." });
+  const on = isFull(); fsOff = on; try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {} if (on) { fsSelf = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull();
+};
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { fsOff = true; pause(); } fsSelf = false; } }); // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
+$("stage").classList.toggle("fs", FSBTN); drawFull();
+
 const SPK = '<svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V8H1z', ON = 'M8 4h1v4H8zM10 2h1v8h-1z"/></svg>', OFF = 'M8 4h1v1h1v1H9v1H8zM11 4h1v1h-1v1h-1V5h1zM10 6h1v1h1v1h-1V7h-1z"/></svg>';
 const drawMute = () => { $("mute").innerHTML = SPK + (AU.mute ? OFF : ON); $("mute").setAttribute("aria-pressed", AU.mute); };
 function toggleMute() { AU.mute = !AU.mute; if (AU.out) AU.out.gain.value = AU.mute ? 0 : 0.5; try { localStorage.setItem("todak.mute", AU.mute ? "1" : "0"); } catch {} drawMute(); }
 $("pause").innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
 // sentuhan pertama menyalakan suara, bukan mematikannya
-$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
+$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); autoFull(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
 const ZNAME = ["Terumbu", "Laut Senja", "Tengah Malam", "Palung", "Endless tide"], LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V3h1V2h1V1h2v1h1v1h1v2h1v6H2V5zM5 3v2h2V3zM5 7v2h2V7z" fill-rule="evenodd"/></svg>';
 function zones() {
   for (const b of document.querySelectorAll("#zones [data-z]")) { const z = +b.dataset.z, open = z <= ZB.open; b.disabled = !open; b.querySelector(".lock").innerHTML = open ? "" : LOCK; b.querySelector(".info").textContent = open ? b.dataset.info : `Tamatkan ${ZNAME[z - 1]} dulu`; b.querySelector("em").hidden = !(open && z > ZB.seen); }
   $("tideBest").textContent = ZB.open > 3 && TB.wave ? `Rekor: gelombang ${TB.wave}` : ""; show("zones");
 }
-function depart(z) { if (z > ZB.open) return; G.from = z; if (z > ZB.seen) { ZB.seen = z; saveZ(); } tell("awal", () => (z === 4 ? newGame(null, true) : z ? tell(BAB[z], () => skip(z)) : newGame())); }
+function depart(z) { if (z > ZB.open) return; autoFull(); G.from = z; if (z > ZB.seen) { ZB.seen = z; saveZ(); } tell("awal", () => (z === 4 ? newGame(null, true) : z ? tell(BAB[z], () => skip(z)) : newGame())); }
 for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => depart(G.from || 0); $("other").onclick = () => { menu(); zones(); };
 
 $("cont").onclick = () => { G.tide = true; G.from = 4; G.tides = [0, 1, 2, 3].map((z) => ({ z, mod: "tenang", a: 0 })); ZB.seen = 4; saveZ(); offer(); };
@@ -1382,5 +1436,5 @@ function frame(now) {
 function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } requestAnimationFrame(frame); }).catch((e) => { $("k1").textContent = e.message + ". Muat ulang halaman."; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-window.TODAK = { G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, gameOver, cleared, damage };
+window.TODAK = { G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
 }

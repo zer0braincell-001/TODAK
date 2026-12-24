@@ -6,6 +6,8 @@
 <meta name="description" content="Game piksel di laut. Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
 <meta property="og:type" content="website"><meta property="og:title" content="Todak"><meta property="og:description" content="Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
 <meta name="theme-color" content="#07293d">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Todak"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png"><link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
@@ -44,7 +46,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 <body>
 <div id="stage">
 <canvas id="c" aria-label="Arena permainan"></canvas>
-<div class="sys"><button id="mute" aria-label="Suara"></button><button id="pause" aria-label="Jeda" hidden></button></div>
+<div class="sys"><button id="full" aria-label="Layar penuh" hidden></button><button id="mute" aria-label="Suara"></button><button id="pause" aria-label="Jeda" hidden></button></div>
 <button id="dash" tabindex="-1" hidden>Tusuk</button>
 
 <style>
@@ -57,17 +59,19 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 .blue em{position:absolute;top:-14px;right:-14px;background:var(--coral);color:#fff;font-style:normal;font-size:15px;line-height:1;padding:6px 9px}
 .how{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;background:var(--ink);padding:10px 20px;max-width:800px;font-size:16px}
 .how b{color:var(--gold)}
+#tutO{background:none;color:var(--gold);padding:0 6px;text-decoration:underline;text-underline-offset:3px;position:relative}#tutO::after{content:"";position:absolute;inset:-11px -10px}#tutO:hover{color:#fff}
+.fs #menu .ver{right:110px}
 .med{display:block;aspect-ratio:1;background:url(sprites/lencana.png) 0 0/2400% 100%;image-rendering:pixelated}.med.off{filter:grayscale(1);opacity:.36}.med.off.sec{filter:brightness(0);opacity:.24}
 #me{position:absolute;left:14px;top:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center;text-align:left;background:var(--ink);padding:5px 14px 5px 7px;min-height:44px;max-width:25cqw}#me:hover{background:#1c3f8f}
 #me .med{width:40px;grid-row:1/3}#me .off{opacity:.6}#me b{line-height:1.1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end;color:#fff}#me small{font-weight:400;font-size:14px;line-height:1.1;white-space:nowrap;align-self:start;color:#c4def2}#me em{position:absolute;left:0;top:calc(100% + 4px);background:var(--coral);color:#fff;font-style:normal;font-size:14px;line-height:1;padding:4px 7px}
 #menu .ver{left:auto;right:60px;top:8px;height:44px;display:grid;place-items:center}
-@container stage (max-width:700px){#me small{display:none}#me b{align-self:center;grid-row:1/3}#me{max-width:21cqw;padding-right:9px}#me .med{width:30px}}
+@container stage (max-width:700px){#me small{display:none}#me b{align-self:center;grid-row:1/3}#menu .ver,.fs #menu .ver{top:58px;right:8px;height:30px;font-size:14px}#me{max-width:21cqw;padding-right:9px}#me .med{width:30px}}
 @container stage (max-height:460px){#menu .tag{display:none}#logo{width:min(56cqw,118cqh)}.how{font-size:15px;padding:7px 14px;gap:2px 20px}}
 </style>
 <section id="menu" class="lay">
   <div class="top"><img id="logo" src="sprites/judul.png" width="172" height="58" alt="Todak"><p class="tag">Ikan paruh pedang lawan seisi laut</p></div>
   <div class="row"><button class="go" id="start">Main</button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button><button class="go blue" id="taleO">Cerita</button></div>
-  <div class="how"><span id="k1"></span><span id="k2"></span><span>Jauhi <b>ubur-ubur menyala</b></span><span>Tusuk <b>buntal kembung</b>, dia jadi bom</span><span id="best" hidden></span></div>
+  <div class="how"><span id="k1"></span><span id="k2"></span><span>Jauhi <b>ubur-ubur menyala</b></span><span>Tusuk <b>buntal kembung</b>, dia jadi bom</span><span id="best" hidden></span><button id="tutO">Latihan</button></div>
   <button id="me"></button><span class="ver"></span>
 </section>
 
@@ -196,15 +200,33 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 #talebox{position:absolute;left:0;right:0;bottom:0;min-height:max(31%,104px);background:var(--ink);box-shadow:0 -4px 0 var(--gold);display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:6px 24px;padding:14px max(20px,calc(50% - 470px))}
 #taleP{font-weight:400;font-size:clamp(18px,5.6cqh,28px);line-height:1.3;max-width:none;min-height:2.6em;text-wrap:wrap}
 #taleN{position:absolute;left:14px;top:12px;background:var(--ink);color:var(--gold);padding:8px 12px;line-height:1}
-#taleX{position:absolute;right:62px;top:8px}#taleGo{width:34px;height:34px;fill:var(--gold);shape-rendering:crispEdges}
+#taleX{position:absolute;right:62px;top:8px}.fs #taleX{right:112px}#taleGo{width:34px;height:34px;fill:var(--gold);shape-rendering:crispEdges}
 </style>
 <section id="tale" hidden><b id="taleN"></b><button class="alt" id="taleX">Lewati</button><div id="talebox"><p id="taleP" aria-live="polite"></p><svg id="taleGo" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1v10h2V9h1V8h1V7h1V5H8V4H7V3H6V1z"/></svg></div></section>
 <style>
 #medal{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:7;width:min(400px,62cqw);display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 14px;align-items:center;background:var(--ink);box-shadow:0 0 0 3px var(--gold);padding:8px 16px 9px 10px;pointer-events:none}
-#medal .med{width:60px;grid-row:1/4}#medal small{color:#b3c4de;font-weight:400;font-size:15px;line-height:1.1}#medal b{color:var(--gold);font-size:21px;line-height:1.1}#medal.mini{width:auto;max-width:46cqw;grid-template-columns:34px auto;gap:0 10px;padding:4px 12px 4px 6px}#medal.mini .med{width:34px;grid-row:1}#medal.mini small,#medal.mini i{display:none}#medal.mini b{font-size:17px}
+#medal .med{width:60px;grid-row:1/4}#medal small{color:#b3c4de;font-weight:400;font-size:15px;line-height:1.1}#medal b{color:var(--gold);font-size:21px;line-height:1.1}#medal.pesan{grid-template-columns:1fr;padding:12px 18px}#medal.mini{width:auto;max-width:46cqw;grid-template-columns:34px auto;gap:0 10px;padding:4px 12px 4px 6px}#medal.mini .med{width:34px;grid-row:1}#medal.mini small,#medal.mini i{display:none}#medal.mini b{font-size:17px}
 #medal i{font-style:normal;font-weight:400;font-size:15px;line-height:1.2}
 </style>
 <div id="medal" role="status" hidden></div>
+<style>
+#tut{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;width:min(470px,100cqw - 306px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 16px;align-items:center;background:var(--ink);box-shadow:0 0 0 3px var(--gold);padding:10px 14px}
+#tutG{grid-row:1/4;width:84px;display:grid;place-items:center}#tutG canvas{width:72px;height:72px}
+#tut b{color:var(--gold);font-size:21px;line-height:1.1}#tutP{font-weight:400;font-size:16px;line-height:1.25;max-width:none;text-wrap:pretty}
+#tut footer{display:flex;align-items:center;justify-content:space-between}#tutN{display:flex;gap:6px}#tutN span{width:12px;height:12px;background:#46557b}#tutN .kini{background:var(--gold)}#tutN .ok{background:#2fa866}
+#tutX{background:none;color:#b3c4de;padding:6px 4px 2px 20px;min-height:32px;font-size:15px;text-decoration:underline;text-underline-offset:3px}#tutX:hover{color:#fff}
+.key{display:grid;place-items:center;width:26px;height:26px;background:var(--foam);color:var(--ink);font-size:16px;line-height:1;box-shadow:0 4px 0 #7f9db0}.key.on{background:var(--gold);transform:translateY(4px);box-shadow:none}
+.wasd{display:grid;grid-template-columns:repeat(3,26px);gap:7px 3px;padding-bottom:4px}.wasd .u{grid-column:2}.wasd .l{grid-column:1}.key.sp{width:82px;animation:pencet 1s steps(2,jump-none) infinite}
+.stik{position:relative;width:70px;height:70px;border-radius:50%;background:#2a3d66}.stik span{position:absolute;left:21px;top:21px;width:28px;height:28px;border-radius:50%;background:var(--foam);animation:geser 2.4s ease-in-out infinite}
+.bulat{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:15px;box-shadow:0 5px 0 var(--rust);animation:pencet 1s steps(2,jump-none) infinite}
+#dash.ajak{animation:ajak .9s ease-in-out infinite}
+@keyframes geser{0%,100%{transform:translate(0,0)}25%{transform:translate(20px,-6px)}50%{transform:translate(4px,20px)}75%{transform:translate(-20px,2px)}}
+@keyframes pencet{0%{transform:none}100%{transform:translateY(4px);box-shadow:none}}
+@keyframes ajak{50%{box-shadow:0 7px 0 var(--rust),0 0 0 4px var(--ink),0 0 0 14px rgba(255,255,255,.75)}}
+@container stage (max-width:700px){#tut{padding:7px 10px;gap:1px 10px}#tutG{width:62px}#tutG canvas{width:56px;height:56px}.stik{transform:scale(.8)}.bulat{transform-origin:center;width:56px;height:56px}#tut b{font-size:17px}#tutP{font-size:14px;line-height:1.2}}
+@media (prefers-reduced-motion:reduce){#tut *,#dash.ajak{animation:none!important}#dash.ajak{box-shadow:0 7px 0 var(--rust),0 0 0 4px var(--ink),0 0 0 12px rgba(255,255,255,.75)}}
+</style>
+<div id="tut" role="status" hidden><div id="tutG"></div><b id="tutT"></b><p id="tutP"></p><footer><div id="tutN"></div><button id="tutX" aria-label="Lewati latihan">Lewati</button></footer></div>
 </div>
 <style>
 /* layar nama sengaja di luar panggung: tetap tegak mengikuti papan ketik HP */
