@@ -1417,7 +1417,7 @@ function draw() {
   for (const p of G.gems) if (p.t < 11 || floor(p.t * 8) % 2) cell(IMG.benda, 16, ITEM.mutiara + floor(p.t * 7) % 4, 0, p.x, p.y + sin(p.t * 4));
   if (B && B.st === "stun") for (let i = 0; i < 3; i++) { const a = G.t * 4 + i / 3 * TAU; cell(IMG.benda, 16, ITEM.bintang, 0, B.x + cos(B.a) * 24 + cos(a) * 17, B.y + sin(B.a) * 24 + sin(a) * 9 - 8); }
   for (const p of P.pals) cell(IMG.remora, 22, floor(p.swim) % 4, dirOf(p.a), p.x, p.y);
-  if (seen && !(P.inv > 0 && P.dash <= 0 && P.hp > 0 && G.mode === "play" && floor(G.t * 18) % 2)) cell(IMG.todak, 48, pf, pd, P.x, P.y);
+  if (seen && !(P.inv > 0 && !G.tut && P.dash <= 0 && P.hp > 0 && G.mode === "play" && floor(G.t * 18) % 2)) cell(IMG.todak, 48, pf, pd, P.x, P.y);
   if (seen && G.mode !== "menu") { if (lvl("penjaga")) { const [x, y] = guard(); cell(IMG.anak, 20, floor(G.t * 8) % 6, 0, x, y); } if (P.shield) cell(IMG.selubung, 52, floor(G.t * 6) % 4, 0, P.x, P.y); }
   for (const s of G.shots) cell(IMG.benda, 16, ITEM.tinta + floor(s.t * 8) % 2, 0, s.x, s.y);
   for (const b of G.bolts) zapLine(b.x, b.y, b.X, b.Y, 5, ["#2f6fd6", "#5ff2e0", "#ffffff"]);
