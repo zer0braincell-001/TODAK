@@ -4,6 +4,8 @@
 
 Game piksel top-down di laut. Kamu ikan todak yang menyelam makin dalam untuk mengambil kembali cahaya yang ditelan Leviathan. Jalan di browser laptop dan HP, tanpa proses build.
 
+Main di sini: https://todak-fish.vercel.app
+
 ## Pasang di Vercel
 
 1. Di Vercel, pilih **Add New**, **Project**, lalu import repo ini.
