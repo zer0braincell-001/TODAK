@@ -12,10 +12,14 @@ let VW = 320, VH = 200, Z = 3;
 // Panggung selalu landscape. HP yang dipegang tegak: panggung diputar 90 derajat, tinggal miringkan HP-nya.
 const ST = { rot: false, x: 0, y: 0, w: 0, h: 0 };
 const spotOf = (e) => (ST.rot ? [e.clientY - ST.x, innerWidth - ST.y - e.clientX] : [e.clientX - ST.x, e.clientY - ST.y]); // titik sentuh ke koordinat panggung
+let lastW = 0;
 function resize() {
-  const iw = innerWidth, ih = innerHeight; ST.rot = matchMedia("(pointer:coarse)").matches && ih > iw;
+  const iw = innerWidth, ih = innerHeight;
+  // papan ketik terbuka: tinggi menyusut tapi lebar tetap, jadi tata letak jangan ikut berubah
+  if (iw === lastW && document.activeElement?.id === "whoI" && matchMedia("(pointer:coarse)").matches) return;
+  lastW = iw; ST.rot = matchMedia("(pointer:coarse)").matches && ih > iw;
   const fw = ST.rot ? ih : iw, fh = ST.rot ? iw : ih, w = ST.w = fw, h = ST.h = min(fh, round(fw * 0.75)); ST.x = 0; ST.y = floor((fh - h) / 2);
-  const el = $("stage"); el.style.width = w + "px"; el.style.height = h + "px"; el.style.transform = ST.rot ? `translate(${iw - ST.y}px,0) rotate(90deg)` : `translate(0,${ST.y}px)`;
+  const el = $("stage"); el.classList.toggle("rot", ST.rot); el.style.width = w + "px"; el.style.height = h + "px"; el.style.transform = ST.rot ? `translate(${iw - ST.y}px,0) rotate(90deg)` : `translate(0,${ST.y}px)`;
   const dpr = devicePixelRatio || 1;
   Z = max(1, round(max(w / 470, h / 230) * dpr) / dpr); // jarak pandang tetap: tidak pernah lebih dari sekitar 470x230 piksel arena
   VW = Math.ceil(w / Z); VH = Math.ceil(h / Z);
@@ -796,7 +800,7 @@ function resume() { G.mode = "play"; show(null); }
 function menu() {
   G.mode = "menu"; G.save = null; G.tut = null; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!MAIN.asked) askName();
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!OPEN) opening(); else if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
 // Tiap klip adalah adegan pendek yang diperagakan langsung oleh mesin game di kanvas kecil.
@@ -1218,25 +1222,50 @@ $("tutX").onclick = () => { audio(); endTut(); };
 $("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; newGame(); };
 
 // ---------------------------------------------------------------- layar penuh
-// Browser hanya mengizinkan layar penuh setelah ada sentuhan, jadi dinyalakan di sentuhan pertama di mana saja, bukan saat halaman dibuka.
+// Browser hanya mengizinkan layar penuh setelah ada sentuhan. Di HP, sentuhan itu diambil dari layar pembuka,
+// supaya layar sudah penuh dan rebah sebelum nama ditanyakan. Di laptop, dari klik pertama di mana saja.
 const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
-const STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), NOFS = !FSOK && !STAND && TOPWIN && matchMedia("(pointer:coarse)").matches, FSBTN = !STAND && (FSOK || NOFS);
-let fsOff = false, fsSelf = false; try { fsOff = localStorage.getItem("todak.layar") === "0"; } catch {}
-// HP yang browsernya tidak punya layar penuh (semua iPhone, dan browser di dalam aplikasi lain): tunjukkan cara memasangnya, sekali saja
-function showPasang() { $("pasangI").hidden = !IPHONE; $("pasangA").hidden = IPHONE; $("pasang").hidden = false; }
-$("pasangX").onclick = () => { $("pasang").hidden = true; try { localStorage.setItem("todak.pasang", "1"); } catch {} };
-if (NOFS) { let seen = null; try { seen = localStorage.getItem("todak.pasang"); } catch {} if (!seen) showPasang(); }
+const HP = matchMedia("(pointer:coarse)").matches, STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || HP);
+let fsOff = false, fsSelf = false, fsWhy = "", fsWait = null, INST = null; try { fsOff = !HP && localStorage.getItem("todak.layar") === "0"; } catch {}
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function goFull() { if (!FSOK || isFull()) return; try { const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" }); p?.then?.(() => screen.orientation?.lock?.("landscape")?.catch?.(() => {})).catch(() => {}); } catch {} }
-function autoFull() { if (!fsOff && !STAND) goFull(); }
+async function tryFull() {
+  const req = root.requestFullscreen || root.webkitRequestFullscreen; if (!FSOK || !req) { fsWhy = TOPWIN ? "tidak didukung" : "di dalam halaman lain"; return false; }
+  try { await req.call(root, { navigationUI: "hide" }); } catch { try { await req.call(root); } catch (e) { fsWhy = e.message || "ditolak"; return false; } }
+  try { await screen.orientation.lock("landscape"); } catch {}
+  resize(); return true;
+}
+function goFull() { if (isFull()) return Promise.resolve(true); return fsWait ||= tryFull().finally(() => { fsWait = null; }); }
+function autoFull() { if (!fsOff && !STAND) return goFull(); }
 const drawFull = () => { const on = isFull(); $("full").innerHTML = `<svg viewBox="0 0 12 12"><path d="${on ? "M3 1h2v4H1V3h2zM7 1h2v2h2v2H7zM1 7h4v4H3V9H1zM7 7h4v2H9v2H7z" : "M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"}"/></svg>`; $("full").setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh"); };
-$("full").onclick = () => {
-  audio(); $("full").blur(); if (!FSOK) return showPasang();
-  const on = isFull(); fsOff = on; try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {} if (on) { fsSelf = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull();
+$("full").onclick = async () => {
+  audio(); $("full").blur(); const on = isFull(); fsOff = on; if (!HP) try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {}
+  if (on) { fsSelf = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else if (!(await goFull())) showPasang();
 };
-for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { if (!document.hidden) fsOff = true; pause(); } fsSelf = false; } }); // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
+// keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { if (!document.hidden) fsOff = true; pause(); } fsSelf = false; } });
 // kolom nama dilewati supaya papan ketik tidak terganggu
-addEventListener("click", (e) => { if (!isFull() && !e.target.closest?.("#full, input, label")) autoFull(); }, true);
+addEventListener("click", (e) => { if (!HP && !isFull() && !e.target.closest?.("#full, input, label")) autoFull(); }, true);
+
+// ---- kalau tetap tidak bisa: katakan sebabnya dan jalan keluarnya
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); INST = e; $("pasangB").hidden = false; });
+$("pasangB").onclick = async () => { const p = INST; INST = null; $("pasangB").hidden = true; try { await p?.prompt(); } catch {} };
+function showPasang() {
+  $("pasangI").hidden = !IPHONE; $("pasangA").hidden = IPHONE; $("pasangB").hidden = !INST;
+  $("pasangW").innerHTML = !TOPWIN ? "Todak sedang tampil di dalam halaman atau aplikasi lain, jadi tidak bisa layar penuh. Buka alamat situsnya langsung di <b>Chrome</b>." : !FSOK ? "Browser ini tidak menyediakan layar penuh. Kalau kamu membukanya dari WhatsApp atau Instagram, buka alamatnya di <b>Chrome</b>." : "Browser menolak layar penuh. Coba pencet tombol layar penuh di pojok kanan atas.";
+  $("pasangD").textContent = `Info: ${fsWhy || "-"}, ${/(SamsungBrowser|CriOS|FxiOS|Firefox|OPR|Edg\w*|Chrome|Version)\/\d+/.exec(navigator.userAgent)?.[0] || "browser lain"}${/; wv\)/.test(navigator.userAgent) ? ", di dalam aplikasi" : ""}`; $("pasang").hidden = false;
+}
+let nextUp = null;
+$("pasangX").onclick = () => { $("pasang").hidden = true; try { localStorage.setItem("todak.pasang", fsWhy); } catch {} const f = nextUp; nextUp = null; f?.(); };
+
+// ---- layar pembuka di HP
+let OPEN = !HP;
+function opening() { if (OPEN) return; $("mulai").hidden = false; }
+async function begin() {
+  if (OPEN) return; OPEN = true; audio(); $("mulai").classList.add("pergi"); const ok = STAND || (await Promise.race([goFull(), new Promise((f) => setTimeout(() => f(isFull()), 1500))])); $("mulai").hidden = true;
+  let seen = null; try { seen = localStorage.getItem("todak.pasang"); } catch {} const ask = () => { if (!MAIN.asked) askName(); };
+  if (!ok && seen !== fsWhy) { nextUp = ask; showPasang(); } else ask();
+}
+$("mulai").onclick = begin;
 $("stage").classList.toggle("fs", FSBTN); drawFull();
 
 const SPK = '<svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V8H1z', ON = 'M8 4h1v4H8zM10 2h1v8h-1z"/></svg>', OFF = 'M8 4h1v1h1v1H9v1H8zM11 4h1v1h-1v1h-1V5h1zM10 6h1v1h1v1h-1V7h-1z"/></svg>';

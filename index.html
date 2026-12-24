@@ -230,29 +230,38 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){#tut *,#dash.ajak{animation:none!important}#dash.ajak{box-shadow:0 7px 0 var(--rust),0 0 0 4px var(--ink),0 0 0 12px rgba(255,255,255,.75)}}
 </style>
 <div id="tut" role="status" hidden><div id="tutG"></div><b id="tutT"></b><p id="tutP"></p><footer><div id="tutN"></div><button id="tutX" aria-label="Lewati latihan">Lewati</button></footer></div>
-</div>
 <style>
-/* layar nama sengaja di luar panggung: tetap tegak mengikuti papan ketik HP */
-#who{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;place-items:start center;padding:max(14px,min(16vh,140px)) 16px 14px;background:rgba(7,28,48,.9)}
+#who{position:absolute;inset:0;z-index:10;overflow:auto;display:grid;place-items:start center;padding:max(14px,min(16cqh,140px)) 16px 14px;background:rgba(7,28,48,.9)}
 #who>div{width:min(420px,100%);background:var(--ink);box-shadow:0 0 0 4px var(--gold);padding:20px 22px 22px;display:grid;gap:12px}
-.kepala{display:flex;align-items:center;gap:14px}@media (max-height:430px){.kepala img{width:48px;height:48px}}
+.kepala{display:flex;align-items:center;gap:14px}@container stage (max-height:430px){.kepala img{width:48px;height:48px}}
 #who label{font-size:26px;line-height:1.1;font-weight:700;color:var(--gold)}#who p{font-weight:400;font-size:16px;line-height:1.3;max-width:none;text-wrap:pretty}#whoE{color:#ffb9c4}#whoE:empty{display:none}
 #whoI{font:inherit;font-size:22px;width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:0;background:var(--foam);color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}#whoI:focus{outline:3px solid var(--gold);outline-offset:3px}#whoI::placeholder{color:#5c7486}
 #who .row{justify-content:flex-start;align-items:center;gap:14px 22px;padding:4px 4px 8px}#who .alt{background:#1c3f8f}#who .alt:hover{background:#2f6fd6}
-@media (max-height:430px){#who{padding-top:12px}#who>div{gap:8px;padding:12px 18px 14px;width:min(560px,100%)}}
+@container stage (max-height:430px){#who{padding-top:12px}#who>div{gap:8px;padding:12px 18px 14px;width:min(560px,100%)}}
+/* HP tegak yang tidak bisa dikunci rebah: papan ketik menutupi sisi kanan panggung */
+@container stage (max-height:300px){.kepala img{display:none}#who{padding:8px}#who>div{gap:6px;padding:9px 16px 10px}}
+.rot #who{place-items:start}.rot #who>div{width:min(48cqw,420px)}
 </style>
 <form id="who" hidden><div><div class="kepala"><img src="sprites/logo.png" width="72" height="72" alt=""><label for="whoI">Siapa namamu?</label></div><p>Dipakai di kartu pemain dan lencana. Tanpa kata sandi, dan hanya disimpan di browser ini.</p><input id="whoI" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Maksimal 12 huruf"><p id="whoE" role="alert"></p><div class="row"><button class="go" type="submit">Simpan</button><button class="alt" type="button" id="whoX">Nanti saja</button></div></div></form>
 <style>
-#pasang{position:fixed;inset:0;z-index:11;overflow:auto;display:grid;place-items:center;padding:12px 16px;background:rgba(7,28,48,.94)}
+#pasang{position:absolute;inset:0;z-index:11;overflow:auto;display:grid;place-items:center;padding:12px 16px;background:rgba(7,28,48,.94)}
 #pasang>div{width:min(560px,100%);background:var(--ink);box-shadow:0 0 0 4px var(--gold);padding:16px 20px 18px;display:grid;gap:10px}
 #pasang h2{font-size:25px;text-shadow:none}#pasang p,#pasang li{font-weight:400;font-size:16px;line-height:1.35;max-width:none;text-wrap:pretty}#pasang ol{margin:0;padding-left:1.4em;display:grid;gap:5px}#pasang b{color:var(--gold);font-weight:600}#pasang svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--gold);stroke-width:2}
 #pasang .go{justify-self:start;margin:2px 4px 8px;font-size:20px;min-height:48px;padding:6px 26px}#pasangI,#pasangA{display:grid;gap:10px}#pasang,#pasang *{touch-action:pan-y}
-@media (max-height:380px){#pasang{padding:6px 10px}#pasang>div{width:min(660px,100%);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 16px;padding:9px 16px 10px}#pasang h2{font-size:21px}#pasang .go{grid-row:1;grid-column:2;font-size:17px;min-height:40px;padding:4px 18px;margin:0 4px 8px}#pasangI,#pasangA{grid-column:1/3;gap:5px}#pasang p,#pasang li{font-size:15px;line-height:1.25}#pasang ol{gap:3px}}
+@container stage (max-height:430px){#pasang{padding:6px 10px}#pasang>div{width:min(660px,100%);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 16px;padding:9px 16px 10px}#pasang h2{font-size:21px}#pasang .row{grid-row:1;grid-column:2}#pasang .go,#pasang .alt{font-size:17px;min-height:40px;padding:4px 18px;margin:0 4px 6px}#pasangI,#pasangA,#pasangD{grid-column:1/3;gap:5px}#pasang p,#pasang li{font-size:15px;line-height:1.25}#pasang ol{gap:3px}}
 </style>
 <section id="pasang" role="dialog" aria-labelledby="pasangT" hidden><div><h2 id="pasangT">Main layar penuh</h2>
 <div id="pasangI"><p>Safari di iPhone tidak bisa layar penuh, tapi ikon di Layar Utama bisa:</p><ol><li>Pencet <b>Bagikan</b> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8H4v10h12V8h-2M10 13V2M6.5 5.5 10 2l3.5 3.5"/></svg>. Kalau tidak kelihatan, cari di menu titik tiga.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Buka Todak dari ikon itu.</li></ol><p>Pasang dulu sebelum main, karena progresnya terpisah dari Safari.</p></div>
-<div id="pasangA"><p>Browser ini tidak bisa layar penuh. Kalau kamu membukanya dari dalam aplikasi lain, buka alamat ini di <b>Chrome</b>.</p></div>
-<button class="go" id="pasangX">Main di sini saja</button></div></section>
+<div id="pasangA"><p id="pasangW"></p></div>
+<div class="row"><button class="alt" id="pasangB" hidden>Pasang Todak</button><button class="go" id="pasangX">Main di sini saja</button></div><p id="pasangD"></p></div></section>
+<style>
+#mulai{position:absolute;inset:0;z-index:9;cursor:pointer;display:grid;place-items:center;align-content:center;gap:clamp(12px,5cqh,30px);background:radial-gradient(ellipse at 50% 45%,rgba(12,74,107,.1),rgba(5,20,36,.8) 85%);transition:opacity .25s}#mulai.pergi{opacity:0}#stage:has(#mulai:not([hidden])) :is(#menu,.sys){visibility:hidden}
+#mulai>div{width:min(76cqw,170cqh);display:grid;grid-template-columns:72fr 172fr;gap:2.4%;align-items:center}#mulai img{width:100%;height:auto}#mulai img:first-child{animation:apung 3.6s ease-in-out infinite}
+#mulai b{font-size:clamp(22px,8cqh,34px);line-height:1.1;color:var(--gold);text-shadow:0 3px 0 var(--ink);animation:kedip 1.6s steps(2,jump-none) infinite}#mulai span{display:none;font-weight:400;font-size:17px;color:#c4def2}.rot #mulai span{display:block}
+@keyframes kedip{0%{opacity:1}100%{opacity:.45}}@media (prefers-reduced-motion:reduce){#mulai b,#mulai img{animation:none!important}}
+</style>
+<section id="mulai" role="button" tabindex="0" hidden><div><img src="sprites/logo.png" width="72" height="72" alt=""><img src="sprites/judul.png" width="172" height="58" alt="Todak"></div><b>Sentuh untuk mulai</b><span>Miringkan HP ke samping</span></section>
+</div>
 <script src="game.js"></script>
 </body>
 </html>
