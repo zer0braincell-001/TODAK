@@ -861,3 +861,45 @@ sprite("serpih", { w: 12, h: 12, outline: "k" }, poly([2, 6, 5, 1, 10, 4, 8, 10,
   })
   sheet("lencana", N, { cols: 24, pad: 0 })
 }
+
+// --- logo 72x72: todak menembus Mutiara Induk ------------------------------------------------
+{
+  const P0 = [16, 55.5], P1 = [27.5, 34.5], P2 = [48.5, 23] // lengkung punggung: pangkal ekor, tengah, moncong
+  const B = (t) => [0, 1].map((i) => (1 - t) ** 2 * P0[i] + 2 * t * (1 - t) * P1[i] + t * t * P2[i])
+  const D = (t) => { const x = [0, 1].map((i) => 2 * (1 - t) * (P1[i] - P0[i]) + 2 * t * (P2[i] - P1[i])), l = Math.hypot(...x); return [x[0] / l, x[1] / l] }
+  const near = (x, y) => { let b = [1e9, 0]; for (let i = 0; i <= 160; i++) { const t = i / 160, [a, c] = B(t), d = (a - x) ** 2 + (c - y) ** 2; if (d < b[0]) b = [d, t] } const t = b[1], [a, c] = B(t), [dx, dy] = D(t); return [t, (x - a) * -dy + (y - c) * dx, (x - a) * dx + (y - c) * dy] } // t, jarak samping (minus = punggung), lebih ke depan
+  const W = (t) => 1.7 + 6.4 * sin(Math.PI * clamp(t * 0.93 + 0.03, 0, 1) ** 1.25) ** 0.9
+  const inPoly = (p, x, y) => { let c = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0] - p[a][0]) * (y - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) c = !c; return c }
+  const local = (t, u, v) => { const [x, y] = B(t), [dx, dy] = D(t); return [x + dx * u - dy * v, y + dy * u + dx * v] }
+  const dorsal = [local(0.72, 2, -5), local(0.66, -2, -11), local(0.56, -5, -17.5), local(0.545, -3.5, -12), local(0.5, -2, -9), local(0.36, 0, -6)]
+  const tail = [local(0, 5, -1), local(0, 0, -5), local(0, -3.5, -12.5), local(0, -5.5, -12), local(0, -4.8, -5), local(0, -3.2, 0), local(0, -5.5, 5), local(0, -7.5, 11.5), local(0, -5.5, 12.5), local(0, 0, 5.5), local(0, 5, 1)]
+  const chest = [local(0.72, 2, 4), local(0.58, -2, 14.5), local(0.55, -1, 13), local(0.58, 0, 5)]
+  const anal = [local(0.27, 2, 3), local(0.17, -2, 9.5), local(0.16, 0, 3)]
+  const fish = (x, y) => {
+    const [t, v, u] = near(x, y), w = W(t)
+    if (t >= 0.995 && u > 0) { const e = 23.5 - u, h = 0.45 + e * 0.066 + Math.max(0, e - 18.5) * 0.2; return e > 0 && abs(v) < h ? (v < 0.1 ? "w" : "s") : null }
+    if (inPoly(chest, x, y)) return x + y > 78 ? "Y" : "y"
+    if (abs(v) < w && !(t <= 0.005 && u < -1)) { const q = v / w; if (t > 0.86 && t < 0.93 && q > -0.42 && q < 0.02) return "k"; if (t > 0.84 && t < 0.95 && q > -0.62 && q < 0.2) return "w"; return q < -0.62 ? "c" : q < 0.02 ? "b" : q < 0.22 ? "n" : q < 0.62 ? "s" : "w" }
+    if (inPoly(dorsal, x, y)) return v > -8.5 && t < 0.62 ? "Y" : "y"
+    if (inPoly(tail, x, y)) return v > 0 ? "n" : "b"
+    if (inPoly(anal, x, y)) return "Y"
+    return null
+  }
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+  const draw = (disc) => (c) => {
+    const F = []; for (let y = 0; y < 72; y++) for (let x = 0; x < 72; x++) F.push(fish(x + 0.5, y + 0.5)); const at = (x, y) => x >= 0 && y >= 0 && x < 72 && y < 72 && F[y * 72 + x]
+    for (let y = 0; y < 72; y++) for (let x = 0; x < 72; x++) {
+      const dx = x - 34.5, dy = y - 36.5, r = Math.hypot(dx, dy), b = (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16, L = (-dx * 0.5 - dy * 0.86) / (r || 1), k = at(x, y)
+      if (k) { c.px(x, y, k); continue }
+      let edge = false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (at(x + i, y + j)) edge = true
+      if (edge) { c.px(x, y, "k"); continue }
+      if (!disc || r > 33.5) continue
+      if (r > 32.3) c.px(x, y, "k")
+      else if (r > 29) c.px(x, y, L > 0.55 ? "E" : L > -0.35 ? "y" : L > -0.8 ? "Y" : "e")
+      else if (r > 27.8) c.px(x, y, "k")
+      else if (r < 17.5) { const g = (-dx * 0.6 - dy * 0.8) / 17.5; c.px(x, y, g + (b - 0.5) * 0.2 > 0.45 ? "w" : g + (b - 0.5) * 0.25 > -0.2 ? "q" : g + (b - 0.5) * 0.25 > -0.68 ? "s" : "H") }
+      else { const g = (dy + 28) / 56 + (b - 0.5) * 0.16 - clamp((23 - r) / 5.5, 0, 1) * 0.34; c.px(x, y, g < 0.14 ? "3" : g < 0.36 ? "2" : g < 0.6 ? "1" : g < 0.84 ? "0" : "n") }
+    }
+  }
+  sprite("logo", { w: 72, h: 72 }, draw(true)); sprite("logo_ikan", { w: 72, h: 72 }, draw(false))
+}

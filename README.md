@@ -1,5 +1,7 @@
 # Todak
 
+<img src="logo/logo-panjang.png" width="520" alt="Logo Todak">
+
 Game piksel top-down di laut. Kamu ikan todak yang menyelam makin dalam untuk mengambil kembali cahaya yang ditelan Leviathan. Jalan di browser laptop dan HP, tanpa proses build.
 
 ## Pasang di Vercel
@@ -40,5 +42,7 @@ Nama, lencana, rekor, dan zona yang terbuka disimpan di `localStorage` browser p
 - `index.html`: tampilan dan gaya
 - `game.js`: seluruh kode game
 - `sprites/`: gambar hasil build
+- `logo/`, `favicon.png`, `ikon-192.png`, `apple-touch-icon.png`: logo dan ikon situs
+- `pratinjau.png`: gambar yang muncul saat tautan dibagikan
 - `todak.px.js`: sumber semua gambar, dibuat dengan [claude-pxl](https://github.com/crsolver/claude-pxl)
 - `*.woff2`: font Pixelify Sans dan Jersey 15, lisensinya ada di `pixelify-LICENSE.txt` dan `jersey15-LICENSE.txt`
