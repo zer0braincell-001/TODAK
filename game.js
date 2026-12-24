@@ -87,8 +87,11 @@ const AU = { ctx: null, mute: false, out: null, next: 0, step: 0 };
 try { AU.mute = localStorage.getItem("todak.mute") === "1"; } catch {}
 function audio() {
   if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
-  if (AU.ctx.state === "suspended") AU.ctx.resume().catch(() => {});
+  if (AU.ctx.state !== "running") AU.ctx.resume().catch(() => {});
 }
+// Browser menahan suara sampai pemain menyentuh layar, dan Safari di iPhone baru mengizinkannya saat jari diangkat.
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} // tetap bunyi walau iPhone dalam mode senyap
+for (const n of ["pointerdown", "pointerup", "click", "keydown"]) addEventListener(n, (e) => { const first = !AU.ctx; if (first || AU.ctx.state !== "running") audio(); if (first && !AU.mute && e.target.closest?.("#mute")) AU.fresh = true; }, true);
 function tone(f0, f1, dur, type = "square", vol = 0.2, at = 0) {
   const c = AU.ctx; if (!c || AU.mute || AU.hush) return; const t = c.currentTime + at, o = c.createOscillator(), a = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(max(20, f1), t + dur);
@@ -1178,7 +1181,8 @@ const SPK = '<svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V
 const drawMute = () => { $("mute").innerHTML = SPK + (AU.mute ? OFF : ON); $("mute").setAttribute("aria-pressed", AU.mute); };
 function toggleMute() { AU.mute = !AU.mute; if (AU.out) AU.out.gain.value = AU.mute ? 0 : 0.5; try { localStorage.setItem("todak.mute", AU.mute ? "1" : "0"); } catch {} drawMute(); }
 $("pause").innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
-$("mute").onclick = () => { audio(); toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
+// sentuhan pertama menyalakan suara, bukan mematikannya
+$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
 const ZNAME = ["Terumbu", "Laut Senja", "Tengah Malam", "Palung", "Endless tide"], LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V3h1V2h1V1h2v1h1v1h1v2h1v6H2V5zM5 3v2h2V3zM5 7v2h2V7z" fill-rule="evenodd"/></svg>';
 function zones() {
   for (const b of document.querySelectorAll("#zones [data-z]")) { const z = +b.dataset.z, open = z <= ZB.open; b.disabled = !open; b.querySelector(".lock").innerHTML = open ? "" : LOCK; b.querySelector(".info").textContent = open ? b.dataset.info : `Tamatkan ${ZNAME[z - 1]} dulu`; b.querySelector("em").hidden = !(open && z > ZB.seen); }

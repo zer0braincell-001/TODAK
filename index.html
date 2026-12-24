@@ -25,7 +25,7 @@ img,canvas{image-rendering:pixelated}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
-.sys{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:3}
+.sys{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:8}
 .sys button{width:44px;height:44px;background:var(--ink);display:grid;place-items:center}
 .sys svg{width:24px;height:24px;fill:var(--foam);shape-rendering:crispEdges}
 #dash{position:absolute;right:26px;bottom:26px;width:112px;height:112px;border-radius:50%;background:var(--gold);color:var(--ink);box-shadow:0 7px 0 var(--rust),0 0 0 4px var(--ink),0 11px 0 4px var(--ink);display:grid;place-items:center;z-index:2;font-size:22px;font-weight:700;touch-action:none}
@@ -169,7 +169,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 #filmT{display:none}
 #filmbox.big{z-index:6}.big #filmT{display:block;position:absolute;left:0;top:0;background:var(--ink);color:var(--gold);font-size:clamp(16px,5cqh,24px);line-height:1.1;padding:.5em .8em}
 .big #cap{left:50%;bottom:16px;transform:translateX(-50%);max-width:62%;width:max-content;font-size:clamp(17px,5.4cqh,28px);padding:.35em .8em;text-align:center}
-.big #filmB,.big #filmZ{min-height:48px;padding:0 1.1em;font-size:18px}.big #filmB{bottom:12px;right:12px}.big #filmZ{top:12px;right:12px}
+.big #filmB,.big #filmZ{min-height:48px;padding:0 1.1em;font-size:18px}.big #filmB{bottom:12px;right:12px}.big #filmZ{top:8px;right:62px;min-height:44px}
 .flip{position:absolute;z-index:2;bottom:6px;width:40px;height:68px;background:var(--ink);padding:0;display:grid;place-items:center}.flip svg{width:28px;height:28px;fill:var(--gold);shape-rendering:crispEdges}
 .flip:hover{background:#1c3f8f}#pv{left:-54px}#nx{right:-54px}
 #tome.shut .flip,#tome.shut #folio{visibility:hidden}
@@ -196,7 +196,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 #talebox{position:absolute;left:0;right:0;bottom:0;min-height:max(31%,104px);background:var(--ink);box-shadow:0 -4px 0 var(--gold);display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:6px 24px;padding:14px max(20px,calc(50% - 470px))}
 #taleP{font-weight:400;font-size:clamp(18px,5.6cqh,28px);line-height:1.3;max-width:none;min-height:2.6em;text-wrap:wrap}
 #taleN{position:absolute;left:14px;top:12px;background:var(--ink);color:var(--gold);padding:8px 12px;line-height:1}
-#taleX{position:absolute;right:12px;top:10px}#taleGo{width:34px;height:34px;fill:var(--gold);shape-rendering:crispEdges}
+#taleX{position:absolute;right:62px;top:8px}#taleGo{width:34px;height:34px;fill:var(--gold);shape-rendering:crispEdges}
 </style>
 <section id="tale" hidden><b id="taleN"></b><button class="alt" id="taleX">Lewati</button><div id="talebox"><p id="taleP" aria-live="polite"></p><svg id="taleGo" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1v10h2V9h1V8h1V7h1V5H8V4H7V3H6V1z"/></svg></div></section>
 <style>
