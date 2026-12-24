@@ -796,8 +796,7 @@ function resume() { G.mode = "play"; show(null); }
 function menu() {
   G.mode = "menu"; G.save = null; G.tut = null; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  $("k1").innerHTML = touchUI ? "<b>Geser layar</b> untuk berenang" : "<b>WASD</b> atau panah untuk berenang"; $("k2").innerHTML = touchUI ? "<b>Tombol Tusuk</b> melesat ke arah hadap" : "<b>Spasi</b> menusuk ke arah hadap, <b>klik</b> ke arah kursor";
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; $("best").hidden = !G.best; $("best").textContent = "Rekor " + G.best.toLocaleString("id-ID"); show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!MAIN.asked) askName();
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
 // Tiap klip adalah adegan pendek yang diperagakan langsung oleh mesin game di kanvas kecil.
@@ -1170,7 +1169,10 @@ let whoBack = null;
 function askName(after) { whoBack = after || null; $("whoI").value = MAIN.nama; $("whoX").textContent = MAIN.nama ? "Batal" : "Nanti saja"; $("who").hidden = false; if (!touchUI) $("whoI").focus({ preventScroll: true }); }
 function whoDone(save) { if (save) { const n = cleanName($("whoI").value); if (!n) { $("whoE").textContent = "Isi dulu, minimal satu huruf atau angka."; return; } MAIN.nama = n; } $("whoE").textContent = ""; MAIN.asked = 1; keepMain(); $("whoI").blur(); $("who").hidden = true; audio(); drawMe(); resize(); const f = whoBack; whoBack = null; f?.(); }
 $("who").addEventListener("submit", (e) => { e.preventDefault(); whoDone(true); }); $("whoX").onclick = () => whoDone(false);
-function drawMe() { const n = lenN(), top = LENK.filter((k) => MAIN.len[k]).sort((a, b) => MAIN.len[b] - MAIN.len[a])[0]; $("me").innerHTML = `${medal(top || "tetes")}<b>${MAIN.nama || "Isi nama"}</b><small>${n}/${LENK.length} lencana</small>${n > MAIN.lihat ? `<em>${n - MAIN.lihat} baru</em>` : ""}`; }
+function drawMe() {
+  const got = LENK.filter((k) => MAIN.len[k]).sort((a, b) => MAIN.len[b] - MAIN.len[a]), n = got.length, baru = new Set(got.slice(0, max(0, n - MAIN.lihat)));
+  $("me").innerHTML = `<span class="siapa"><b>${MAIN.nama || "Isi nama"}</b><small>${gelar()}</small><small>${n}/${LENK.length} lencana</small>${G.best ? `<small>Rekor ${angka(G.best)}</small>` : ""}</span><span class="rak">${LENK.map((k) => (baru.has(k) ? medal(k).replace('class="med', 'class="baru med') : medal(k))).join("")}</span>${baru.size ? `<em>${baru.size} baru</em>` : ""}`;
+}
 $("me").onclick = () => { audio(); if (!MAIN.nama) return askName(); openBook(); at = leaves.indexOf("#3"); settle(); };
 
 // ---- halaman di Buku laut
@@ -1439,7 +1441,7 @@ function frame(now) {
   if (G.mode === "dive") { const was = G.dv; G.dv += dt; if (was < 1.5 && G.dv >= 1.5) { setStage(stageOf(G.next)); P.x = CAM.x = AW / 2; P.y = CAM.y = AH / 2 + 60; for (const p of P.pals) { p.x = P.x; p.y = P.y; } } if (G.dv > 3.7) { show(null); startWave(G.next); } else drawDive(); } 
   if (G.mode === "play" && !DEMO) MAIN.dt += dt; medals(dt); toasts(dt); if (G.mode === "book") { if (DEMO) demoFrame(dt); liveArt(); } else if (G.mode === "story") { if (TALE.ch) drawTale(dt); } else if (G.mode !== "dive") draw(); music();
 }
-function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } requestAnimationFrame(frame); }).catch((e) => { $("k1").textContent = e.message + ". Muat ulang halaman."; }); }
+function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 window.TODAK = { G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
