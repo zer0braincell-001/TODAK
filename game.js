@@ -1216,7 +1216,7 @@ $("tutX").onclick = () => { audio(); endTut(); };
 $("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; newGame(); };
 
 // ---------------------------------------------------------------- layar penuh
-// Browser hanya mengizinkan layar penuh setelah ada sentuhan, jadi dinyalakan saat "Main" dipencet, bukan saat halaman dibuka.
+// Browser hanya mengizinkan layar penuh setelah ada sentuhan, jadi dinyalakan di sentuhan pertama di mana saja, bukan saat halaman dibuka.
 const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
 const STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || (IPHONE && TOPWIN));
 let fsOff = false, fsSelf = false; try { fsOff = localStorage.getItem("todak.layar") === "0"; } catch {}
@@ -1228,7 +1228,9 @@ $("full").onclick = () => {
   audio(); $("full").blur(); if (!FSOK) return void MEDALQ.unshift({ t: "Layar penuh di iPhone", p: "Pencet Bagikan di Safari, lalu Tambah ke Layar Utama, dan buka dari sana." });
   const on = isFull(); fsOff = on; try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {} if (on) { fsSelf = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull();
 };
-for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { fsOff = true; pause(); } fsSelf = false; } }); // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { if (!document.hidden) fsOff = true; pause(); } fsSelf = false; } }); // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
+// kolom nama dilewati supaya papan ketik tidak terganggu
+addEventListener("click", (e) => { if (!isFull() && !e.target.closest?.("#full, input, label")) autoFull(); }, true);
 $("stage").classList.toggle("fs", FSBTN); drawFull();
 
 const SPK = '<svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V8H1z', ON = 'M8 4h1v4H8zM10 2h1v8h-1z"/></svg>', OFF = 'M8 4h1v1h1v1H9v1H8zM11 4h1v1h-1v1h-1V5h1zM10 6h1v1h1v1h-1V7h-1z"/></svg>';
