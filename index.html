@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Todak</title>
 <meta name="description" content="Game piksel di laut. Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
-<meta property="og:type" content="website"><meta property="og:title" content="Todak"><meta property="og:description" content="Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://todak-gamma.vercel.app/"><meta property="og:image" content="https://todak-gamma.vercel.app/pratinjau.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo Todak di atas bangkai kapal"><meta property="og:locale" content="id_ID"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Todak"><meta property="og:description" content="Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
 <meta name="theme-color" content="#07293d">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Todak"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -238,6 +238,17 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 @media (max-height:430px){#who{padding-top:12px}#who>div{gap:8px;padding:12px 18px 14px;width:min(560px,100%)}}
 </style>
 <form id="who" hidden><div><label for="whoI">Siapa namamu?</label><p>Dipakai di kartu pemain dan lencana. Tanpa kata sandi, dan hanya disimpan di browser ini.</p><input id="whoI" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Maksimal 12 huruf"><p id="whoE" role="alert"></p><div class="row"><button class="go" type="submit">Simpan</button><button class="alt" type="button" id="whoX">Nanti saja</button></div></div></form>
+<style>
+#pasang{position:fixed;inset:0;z-index:11;overflow:auto;display:grid;place-items:center;padding:12px 16px;background:rgba(7,28,48,.94)}
+#pasang>div{width:min(560px,100%);background:var(--ink);box-shadow:0 0 0 4px var(--gold);padding:16px 20px 18px;display:grid;gap:10px}
+#pasang h2{font-size:25px;text-shadow:none}#pasang p,#pasang li{font-weight:400;font-size:16px;line-height:1.35;max-width:none;text-wrap:pretty}#pasang ol{margin:0;padding-left:1.4em;display:grid;gap:5px}#pasang b{color:var(--gold);font-weight:600}#pasang svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--gold);stroke-width:2}
+#pasang .go{justify-self:start;margin:2px 4px 8px;font-size:20px;min-height:48px;padding:6px 26px}#pasangI,#pasangA{display:grid;gap:10px}#pasang,#pasang *{touch-action:pan-y}
+@media (max-height:380px){#pasang{padding:6px 10px}#pasang>div{width:min(660px,100%);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 16px;padding:9px 16px 10px}#pasang h2{font-size:21px}#pasang .go{grid-row:1;grid-column:2;font-size:17px;min-height:40px;padding:4px 18px;margin:0 4px 8px}#pasangI,#pasangA{grid-column:1/3;gap:5px}#pasang p,#pasang li{font-size:15px;line-height:1.25}#pasang ol{gap:3px}}
+</style>
+<section id="pasang" role="dialog" aria-labelledby="pasangT" hidden><div><h2 id="pasangT">Main layar penuh</h2>
+<div id="pasangI"><p>Safari di iPhone tidak bisa layar penuh, tapi ikon di Layar Utama bisa:</p><ol><li>Pencet <b>Bagikan</b> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8H4v10h12V8h-2M10 13V2M6.5 5.5 10 2l3.5 3.5"/></svg>. Kalau tidak kelihatan, cari di menu titik tiga.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Buka Todak dari ikon itu.</li></ol><p>Pasang dulu sebelum main, karena progresnya terpisah dari Safari.</p></div>
+<div id="pasangA"><p>Browser ini tidak bisa layar penuh. Kalau kamu membukanya dari dalam aplikasi lain, buka alamat ini di <b>Chrome</b>.</p></div>
+<button class="go" id="pasangX">Main di sini saja</button></div></section>
 <script src="game.js"></script>
 </body>
 </html>

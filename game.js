@@ -1218,14 +1218,18 @@ $("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; newGa
 // ---------------------------------------------------------------- layar penuh
 // Browser hanya mengizinkan layar penuh setelah ada sentuhan, jadi dinyalakan di sentuhan pertama di mana saja, bukan saat halaman dibuka.
 const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
-const STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || (IPHONE && TOPWIN));
+const STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), NOFS = !FSOK && !STAND && TOPWIN && matchMedia("(pointer:coarse)").matches, FSBTN = !STAND && (FSOK || NOFS);
 let fsOff = false, fsSelf = false; try { fsOff = localStorage.getItem("todak.layar") === "0"; } catch {}
+// HP yang browsernya tidak punya layar penuh (semua iPhone, dan browser di dalam aplikasi lain): tunjukkan cara memasangnya, sekali saja
+function showPasang() { $("pasangI").hidden = !IPHONE; $("pasangA").hidden = IPHONE; $("pasang").hidden = false; }
+$("pasangX").onclick = () => { $("pasang").hidden = true; try { localStorage.setItem("todak.pasang", "1"); } catch {} };
+if (NOFS) { let seen = null; try { seen = localStorage.getItem("todak.pasang"); } catch {} if (!seen) showPasang(); }
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function goFull() { if (!FSOK || isFull()) return; try { const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" }); p?.then?.(() => screen.orientation?.lock?.("landscape")?.catch?.(() => {})).catch(() => {}); } catch {} }
 function autoFull() { if (!fsOff && !STAND) goFull(); }
 const drawFull = () => { const on = isFull(); $("full").innerHTML = `<svg viewBox="0 0 12 12"><path d="${on ? "M3 1h2v4H1V3h2zM7 1h2v2h2v2H7zM1 7h4v4H3V9H1zM7 7h4v2H9v2H7z" : "M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"}"/></svg>`; $("full").setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh"); };
 $("full").onclick = () => {
-  audio(); $("full").blur(); if (!FSOK) return void MEDALQ.unshift({ t: "Layar penuh di iPhone", p: "Pencet Bagikan di Safari, lalu Tambah ke Layar Utama, dan buka dari sana." });
+  audio(); $("full").blur(); if (!FSOK) return showPasang();
   const on = isFull(); fsOff = on; try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {} if (on) { fsSelf = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull();
 };
 for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { if (!document.hidden) fsOff = true; pause(); } fsSelf = false; } }); // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
