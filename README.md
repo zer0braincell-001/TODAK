@@ -41,6 +41,8 @@ Nama, lencana, rekor, dan zona yang terbuka disimpan di `localStorage` browser p
 
 ## Isi folder
 
+- `CLAUDE.md`, `docs/`: panduan melanjutkan proyek ini
+- `alat/`, `uji/`: pembangun gambar dan uji otomatis
 - `index.html`: tampilan dan gaya
 - `game.js`: seluruh kode game
 - `sprites/`: gambar hasil build

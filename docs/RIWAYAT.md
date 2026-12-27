@@ -1,0 +1,44 @@
+# Riwayat keputusan
+
+Masukan pemilik diringkas, bukan kutipan. Angka bot hanya untuk perbandingan.
+
+## 24 Desember 2026, sebelum repo dibuat
+
+| Masukan | Yang dilakukan | Hasil atau alasan |
+|---|---|---|
+| Mau mencoba `claude-pxl` lewat game sederhana, semua aset dan kode dibuatkan | Arena top-down bertema laut untuk laptop dan HP | 10 gelombang, bos hiu martil |
+| Tusukan harus searah hadap, dan perlu tombol di HP | Bantuan bidik dibuang, tombol Tusuk dibuat | Lebih sulit, jadi area kena dilebarkan |
+| Tiap bos turun makin dalam, gelap, dan monster. Talent lebih banyak. Ubur-ubur dan buntal terasa sama | Empat zona, 12 talent, ubur-ubur jadi pagar, buntal jadi bom | Dikerjakan bertahap supaya sumber ketidakseimbangan mudah dicari |
+| Terlalu gampang. Petir dan remora terlalu kuat | Tiap talent diukur satu per satu | Biang utama ternyata mutiara. Pulih tiap 20 jadi 35. Bot menengah dari 11/12 jadi 3/12 tamat |
+| Setuju lanjut | Tengah Malam: sungut, belut, sungut raksasa, kutukan | |
+| Mata palung terlalu terang | +50% jadi +20%, harganya ikut turun | |
+| Musuh kurang terasa, dan harusnya lebih gelap | `dark` 0,96. Gigitan sungut meredupkan cahaya, belut menghabiskan tusukan | |
+| Kerumunan membuat pemain tetap kena saat melesat dari isapan. Isapannya sendiri sudah pas | Ikan lain kabur saat isapan, jumlah dibatasi | Kena ikan lain dari 1 di 4 isapan jadi 1 di 35 |
+| Mekanik sungut menarik, buat lebih pintar | Hanya bergerak di gelap, makan mutiara asli, berkelompok, membidik arah renang | Bot lugu digigit 2 kali per permainan, tadinya 1,4 |
+| Palung dua fase: diam-diam lalu brutal | Pemicu gabungan: jantung dan meter bising | Menyelinap 6/12, sengaja ribut 0/12 untuk bot menengah |
+| Tidak paham cara melawan kepiting | Capit tersangkut 1,5 detik, punggung menyala, tulisan "KEBAL DEPAN!" | Diakui sebagai kesalahan desain |
+| Minta buku panduan dengan klip, terkunci sampai ditemui | Buku laut | Klip dimainkan mesin game |
+| Jadikan buku sungguhan dengan statistik, pastikan orientasi, perbaiki zoom HP, pilih zona setelah Main | Landscape dikunci, zoom tetap, buku berhalaman | |
+| Zona terkunci sampai tamat, tambah Endless tide | Keduanya, plus bos 2 hati | Bot menengah membuka zona berikutnya 6 sampai 9 dari 12 |
+| Klip bisa diperbesar, siap versi 1.0 | Perbesar/Kecilkan, nomor versi | v1.0 |
+| Kunci buku, musik bos lebih seram, tambah cerita, tetap v1.0 | Musik per bos, 5 bab cerita | |
+| Ceritanya mana? Harus bisa diputar ulang dari buku | Tombol Cerita di menu dan tab di buku | Sebelumnya terlalu tersembunyi |
+| Lencana dan username | 24 lencana, 6 gelar, kartu pemain | Bot mendapat 23 dari 24 lewat main biasa |
+
+## 24 Desember 2026, setelah repo dibuat (lihat juga `git log`)
+
+| Masukan | Yang dilakukan |
+|---|---|
+| Masukkan ke GitHub dan Vercel | Repo diisi, cerita dikunci di versi rilis |
+| Minta logo, paruhnya harus lurus dan tajam | Lambang, logo panjang, ikon, gambar pratinjau |
+| Tombol suara tidak jalan | Tertutup lapisan menu, dinaikkan. Diuji di 10 layar kali 4 ukuran |
+| Talent sudah didapat tapi tidak terbuka di buku | Pencatatan diperbaiki |
+| Minta latihan singkat dan layar penuh otomatis | Latihan 3 langkah. Layar penuh butuh satu sentuhan karena aturan browser |
+| Di HP tidak berpengaruh. Logo kurang dipamerkan. Petunjuk bawah memenuhi layar | Menu baru dengan logo besar dan rak lencana. Petunjuk untuk iPhone |
+| Android tetap tidak bisa. Layar nama jangan tegak | Layar "Sentuh untuk mulai", semua layar landscape, alasan kegagalan ditampilkan |
+| Memberi alamat situs | Pratinjau diarahkan ke alamat benar, kedipan saat latihan diperbaiki |
+| Menyatakan bagus dan selesai | |
+
+## 27 Desember 2026
+
+Dokumen, alat, dan uji dimasukkan ke repo supaya bisa dilanjutkan dari akun Claude lain. Kode game tidak berubah.
