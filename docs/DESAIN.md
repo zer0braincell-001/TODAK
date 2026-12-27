@@ -17,6 +17,7 @@ Nomor gambar merujuk ke `docs/layar/`.
 | Berenang | WASD atau panah | Tahan dan geser di mana saja |
 | Tusuk | Spasi, searah hadap. Klik mouse ke arah kursor, dengan bantuan bidik kecil | Tombol **Tusuk** kanan bawah, searah hadap |
 | Jeda | P atau Esc | Tombol jeda |
+| Suara | M | Tombol suara |
 
 Bantuan bidik pernah ada dan sengaja dibuang karena membelokkan tusukan.
 
@@ -122,7 +123,7 @@ Aturan: adegan piksel dengan teks singkat, bisa dilewati, muncul sekali, dan bis
 ## Tampilan
 
 - **Pixel art satu palet** di `todak.px.js`. Ikan digambar dari atas dalam 16 arah dengan garis luar gelap.
-- Warna antarmuka: tinta `#10203f`, emas `#ffd23f`, busa `#e2f7da`, karang untuk tanda "baru", biru untuk tombol kedua. Lihat `:root` di `index.html`.
+- Warna antarmuka: tinta `#10203f`, emas `#ffd23f`, busa `#e4f8d8`, karang `#e0364c`, kertas buku `#f1e3bd` (karang untuk tanda "baru"), biru untuk tombol kedua. Lihat `:root` di `index.html`.
 - Font: **Pixelify Sans** untuk huruf, **Jersey 15** untuk angka karena angka 5 di Pixelify mirip huruf S.
 - **Landscape di semua layar.** HP yang dipegang tegak menampilkan panggung yang diputar 90 derajat. Jarak pandang dikunci supaya tidak menjauh di HP.
 - **Pembuka HP (01):** logo besar dan "Sentuh untuk mulai". Sentuhan itu menyalakan suara, layar penuh, dan kunci landscape, baru nama ditanyakan (02).
