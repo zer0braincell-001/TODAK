@@ -304,6 +304,7 @@ let SB = { n: 0, deep: 0, wave: 0, score: 0, best: 0, cp: null, bebas: null, aru
 SB.best = max(SB.best, SB.score, SB.hari?.score || 0, SB.cp?.score || 0, SB.bebas?.score || 0); // simpanan lama belum punya skor terbaik
 const saveS = () => { try { localStorage.setItem("todak.selam", JSON.stringify(SB)); } catch {} };
 const catatSkor = () => { const baru = G.score > SB.best; if (baru) { SB.best = G.score; saveS(); } return baru; };
+const stiker = () => (SB.best ? `<b class="juara"><i>Best score</i><span${SB.best > 99999 ? ' class="panjang"' : ""}>${angka(SB.best)}</span></b>` : ""); // menempel di pojok tombol Main dan Endless
 // Titik simpan: awal tiap zona atau pasang sampai Leviathan. Setelah tamat, SB.bebas menyimpan awal endless; endless sendiri tanpa titik simpan supaya rekor tetap berarti. Talent, mutiara, dan skor saat itu ikut tersimpan, hati selalu penuh.
 // Arus: tingkat susah yang terbuka setelah tamat. Tiap tingkat: musuh 6% lebih cepat, satu musuh tambahan per gelombang, darah bos 25% lebih banyak; mulai arus 3 darah musuh biasa ikut bertambah.
 const ARUS = 5;
@@ -945,7 +946,7 @@ function menu() {
   if (G.selam) catatSkor();
   G.mode = "menu"; G.save = null; G.tut = null; G.hint = null; G.selam = false; G.harian = ""; G.arus = 0; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n && !SB.cp; $("start").innerHTML = SB.cp && !SB.bebas ? `Continue<small>${namaTitik(SB.cp)}</small>` : "Play"; $("awalM").hidden = !SB.cp || !!SB.bebas; $("harianM").hidden = !SB.n && !SB.cp; $("harianM").innerHTML = `Daily<small>${ketHarian()}</small>`; $("papanM").hidden = !PAPAN || $("harianM").hidden; return; } // cerita terbuka setelah sekali main
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n && !SB.cp; $("start").innerHTML = (SB.cp && !SB.bebas ? `Continue<small>${namaTitik(SB.cp)}</small>` : "Play") + stiker(); $("awalM").hidden = !SB.cp || !!SB.bebas; $("harianM").hidden = !SB.n && !SB.cp; $("harianM").innerHTML = `Daily<small>${ketHarian()}</small>`; $("papanM").hidden = !PAPAN || $("harianM").hidden; return; } // cerita terbuka setelah sekali main
    if (!OPEN) opening(); else if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
@@ -1454,7 +1455,7 @@ function catatHarian(d) {
 const ketHarian = () => { const H = SB.hari, t = hariIni(); return H?.tgl === t ? `best ${H.deep.toLocaleString("en-US")} m` : H?.tgl === kemarin(t) ? `${H.n} day streak` : "a new sea every day"; };
 function dariTitik(T = SB.cp) { autoFull(); newGame({ ...T, ups: { ...T.ups }, tides: T.tides.map((t) => ({ ...t })) }); }
 // setelah pernah tamat, Main menanyakan tujuannya dulu
-function tujuan() { $("tCp").hidden = !SB.cp; if (SB.cp) $("tCp").innerHTML = `Continue<small>${namaTitik(SB.cp)}</small>`; $("tBebas").innerHTML = `Endless<small>${namaTitik(SB.bebas)}</small>`; $("tArus").hidden = !SB.arus; $("tArus").innerHTML = `Riptide ${SB.arus}<small>faster and busier</small>`; show("tujuan"); }
+function tujuan() { $("tCp").hidden = !SB.cp; if (SB.cp) $("tCp").innerHTML = `Continue<small>${namaTitik(SB.cp)}</small>`; $("tBebas").innerHTML = `Endless<small>${namaTitik(SB.bebas)}</small>` + stiker(); $("tArus").hidden = !SB.arus; $("tArus").innerHTML = `Riptide ${SB.arus}<small>faster and busier</small>`; show("tujuan"); }
 // Tempat iklan. Tombolnya hilang selama `ada` bernilai salah, misalnya di masa uji coba portal. Kartu contoh tiga detik bisa dilihat dengan ?iklan; nanti isinya diganti panggilan SDK portal.
 const IKLAN = { ada: () => /[?&]iklan/.test(location.search), tonton(selesai) { const el = $("iklan"); let n = 3; el.hidden = false; const tik = () => { if (!n) { el.hidden = true; return selesai(); } $("iklanN").textContent = n--; setTimeout(tik, 1000); }; tik(); } };
 if (PORTAL) {

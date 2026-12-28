@@ -313,6 +313,16 @@ html:not([data-portal]) :is(button)::before{display:none!important}
 #stage:has(#papan:not([hidden])) .sys{display:none}#menu .ver{top:8px}
 @container stage (max-width:700px){.siapa small:nth-of-type(-n+2){display:none}}
 #endB{margin:-4px 0 2px;color:#fff;font-size:24px;line-height:1.1}#endB.baru{color:var(--gold);font-weight:700}
+/* stiker skor terbaik di pojok kanan atas tombol, gambarnya sprites/stiker.png (6 gambar berputar) */
+.juara{--u:88px;position:absolute;right:calc(var(--u)*-.36);top:calc(var(--u)*-.6);width:var(--u);height:var(--u);z-index:2;display:grid;align-content:center;justify-items:center;color:#fff;font-size:calc(var(--u)*.22);line-height:1;text-shadow:0 2px 0 var(--ink),0 -1px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink);pointer-events:none;animation:denyut 1.6s ease-in-out infinite}
+.juara::before{content:"";position:absolute;inset:0;z-index:-1;background:url(sprites/stiker.png) 0 0/600% 100%;image-rendering:pixelated;animation:stiker 1.1s steps(6,jump-none) infinite}
+.juara i{font-style:normal;font-weight:700;font-size:calc(var(--u)*.135);line-height:.95;color:#fff3b0;margin-bottom:.2em;text-align:center;width:min-content}
+.juara .panjang{font-size:.76em}#tujuan .juara{top:calc(var(--u)*-.46)}#tujuan .go>.juara{text-align:center}#tujuan:has(.juara) h2{margin-bottom:calc(12px + 2cqh)}
+#start:has(.juara){padding-right:52px}
+@container stage (min-height:600px) and (min-width:1000px){.juara{--u:110px}#start .juara{top:-52px}#start:has(.juara){padding-right:64px}}
+@container stage (max-height:460px){.juara{--u:66px}#start:has(.juara){padding-right:38px}}
+@container stage (max-width:700px){#start:has(.juara){padding-right:34px}}
+@keyframes stiker{to{background-position:100% 0}}@keyframes denyut{50%{transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){.juara,.juara::before{animation:none}}
 #end .row,#stop .row{gap:12px 14px;align-items:center}
 @container stage (min-height:600px) and (min-width:1000px){[data-portal] .go{min-height:74px;padding:10px 32px 17px;font-size:27px;--z:2.2}[data-portal] .go small{font-size:17px}[data-portal] .alt{font-size:20px;min-height:52px;padding:9px 18px 14px;--z:1.7}#start{min-width:260px;font-size:32px}#harianM{min-width:260px}#menu .aksi{gap:18px}#menu #tutO{font-size:20px;padding:9px 18px 14px}[data-portal] #atur .daftar{width:640px;font-size:20px}[data-portal] #atur .atr button{height:44px;font-size:19px}[data-portal] #atur [data-k] button{width:48px}[data-portal] #tujuan .row .go{min-height:160px}}
 @container stage (max-height:460px){[data-portal] .go{--px:3px;min-height:50px;padding:5px 20px 10px;font-size:21px;--z:1.6}[data-portal] .go small{font-size:14px;margin-top:0}[data-portal] .alt{min-height:40px;font-size:16px;padding:4px 12px 9px;--z:1.2;gap:7px}#menu #tutO{padding:4px 12px 9px;font-size:16px}

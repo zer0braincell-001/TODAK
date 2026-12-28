@@ -625,3 +625,4 @@ Belum ada yang masuk. Jadilah yang pertama. => Nobody here yet. Be the first.
 Peringkat tidak bisa diambil. Coba lagi sebentar lagi. => Can't load the ranking. Try again in a moment.
 BISING => NOISE
 GEL => WAVE
+Skor terbaik => Best score

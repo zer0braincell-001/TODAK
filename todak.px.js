@@ -598,6 +598,25 @@ ikan("remora", 10, 4, (u, v, f, lit) => {
   add("menu", poly([8.5, 1, 17, 9, 1, 9], "r"), rect(3, 9, 12, 7, "w"), rect(3, 14, 12, 2, "s"), rect(7, 10, 4, 6, "e"))
   sheet("ikon_menu", N, { cols: 12, pad: 0 })
 }
+// --- stiker "Skor terbaik" versi portal: bintang bergerigi yang berputar, dengan kilau yang lewat, 6 gambar 44x44 --------
+{
+  const N = [], G = 14, F = 6, T = Math.PI * 2 / G
+  for (let f = 0; f < F; f++) {
+    sprite("_s_" + f, { w: 44, h: 44 }, (c) => {
+      const at = (x, y) => { const dx = x - 21.5, dy = y - 21.5, r = Math.hypot(dx, dy), a = (((Math.atan2(dy, dx) + f / F * T) % T) + T) % T, g = 1 - abs(a / T - 0.5) * 2; return [r, 16.6 + g * 4.6, dx, dy] }
+      for (let y = 0; y < 44; y++) for (let x = 0; x < 44; x++) {
+        const [r, R, dx, dy] = at(x, y); if (r > R) continue
+        if (r > R - 1.3) { c.px(x, y, "k"); continue }
+        const s = dx + dy, k = -34 + f * 17, L = -dx * 0.5 - dy * 0.86
+        if (r > 16) c.px(x, y, L > 4 ? "E" : L > -9 ? "y" : "Y")
+        else if (r > 14.9) c.px(x, y, "k")
+        else c.px(x, y, f < 5 && (abs(s - k) < 1.6) ? "E" : L < -9 ? "R" : "r")
+      }
+    })
+    N.push("_s_" + f)
+  }
+  sheet("stiker", N, { cols: F, pad: 0 })
+}
 // huruf bawaan pxl untuk angka dan tulisan di arena
 sprite("huruf", { w: 4 * 44, h: 5 }, (c) => { [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-!x:./ "].forEach((ch, i) => ch !== " " && c.text(i * 4, 0, ch, "w")) })
 

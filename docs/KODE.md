@@ -95,5 +95,6 @@ Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`)
 - Jalur suara: `AU.mus` lalu `AU.tapis` (meredam saat memilih talent atau kalah) lalu `AU.redam` (`tunduk`, menunduk saat benturan). Bangun jalurnya lewat `jalur(ctx)`, jadi musiknya bisa dirender dengan `OfflineAudioContext` untuk diukur.
 - Pengaturan: `#atur`, dibuka dari halaman awal dan jeda. `AT` disimpan di `todak.atur`: musik dan efek 0-5 (jalur `AU.mus` dan `AU.sfx`, dipilih lewat `AU.ke`), guncangan layar, letak tombol Tusuk. Bahasa hanya di halaman awal karena halamannya dimuat ulang.
 - Bahasa Inggris: `game.en.js` dibuat dari `game.js` dan kamus `alat/en.txt` oleh `node alat/inggris.mjs`. **Jalankan lagi setiap kali `game.js` atau teks di `index.html` berubah**; alat itu menolak kalau ada teks yang belum ada di kamus. Bahasa awal mengikuti browser, pilihan pemain di `todak.bahasa`.
+- Stiker skor terbaik: `stiker()` di `game.js`, kelas `.juara`, gambar `sprites/stiker.png`. Menempel di tombol Main/Lanjut di halaman awal dan tombol Endless di `#tujuan`; hilang selama belum ada skor.
 - Ligatur huruf dimatikan di CSS, karena "fi" di Pixelify Sans terbaca seperti "A".
 - Halaman awal: `menuTodak` dan `santai` membuat ikan berenang lurus santai. Di versi utama ikannya masih berputar melingkar.
