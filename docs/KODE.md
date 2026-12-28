@@ -74,3 +74,14 @@ Bot tahu posisi semua musuh, jadi tidak pernah tertipu umpan palsu. Pakai angkan
 - **`#film` di buku** dilepas dari halaman sampai klip dibuka.
 - **Papan ketik HP** mengecilkan tinggi layar. `resize` mengabaikannya selama kolom nama aktif.
 - **Layar penuh dan suara** hanya boleh dimulai dari sentuhan pemain.
+
+## Versi portal
+
+Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`). Tanpa atribut itu semua berjalan seperti versi utama, dan `uji/semua.cjs` memang ditulis untuk versi utama: di cabang ini, uji salinan yang atributnya dihapus lewat `GAME=/jalur/salinan`.
+
+- `SELAM`: sepuluh gelombang pertama (gelombang setara, kedalaman, isi). Setelah itu `selamTide` mengacak zona dan aturan tiap 3 gelombang, bos tiap 6 gelombang.
+- `G.selam` berjalan di atas `G.tide`, jadi aturan tanpa ujung ikut berlaku. `tideBaru(n)` menggantikan `n % 5 === 1`.
+- `startHint` / `hinter` / `endHint`: petunjuk sambil main di gelombang 1, memakai panel latihan yang sama.
+- `IKLAN.tonton(selesai)`: satu-satunya tempat iklan. Sekarang kartu contoh; nanti diganti panggilan SDK.
+- Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`). Rekor Endless tide tidak disentuh.
+- `audio()` menunggu sentuhan pertama, karena permainan mulai tanpa sentuhan.

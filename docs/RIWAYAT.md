@@ -42,3 +42,16 @@ Masukan pemilik diringkas, bukan kutipan. Angka bot hanya untuk perbandingan.
 ## 27 Desember 2026
 
 Dokumen, alat, dan uji dimasukkan ke repo supaya bisa dilanjutkan dari akun Claude lain. Kode game tidak berubah.
+
+## 28 Desember 2026: versi portal (cabang terpisah, belum masuk `main`)
+
+Pemilik ingin mencari penghasilan lewat portal game seperti CrazyGames, dan minta dicoba tanpa menyentuh yang utama. Mode Selam: langsung main, zona ganti tiap 2-3 gelombang, bos pertama di gelombang 6, lalu tanpa ujung.
+
+Diukur dengan bot yang reaksinya telat 0,3 detik, 40 permainan dipercepat per versi. Bot bukan manusia, jadi angkanya hanya untuk membandingkan:
+
+| | Versi utama dari gelombang 1 | Selam |
+|---|---|---|
+| Tumbang di bos pertama | 32 dari 40 | 5 dari 40 |
+| Lama main, nilai tengah | 80-90 detik | 94-106 detik |
+
+Tumbangnya sekarang tersebar di gelombang 3 sampai 11. Lamanya belum banyak bertambah. Rasa main, HP asli, dan suara belum diuji.

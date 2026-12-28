@@ -7,6 +7,8 @@ const { abs, sin, cos, min, max, hypot, atan2, floor, round, random, PI } = Math
 const clamp = (x, a, b) => max(a, min(b, x)), rnd = (a, b) => a + random() * (b - a), pick = (a) => a[floor(random() * a.length)];
 const angDiff = (a, b) => ((a - b + PI * 5) % TAU) - PI;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+// Versi portal (CrazyGames dan sejenisnya): menyala hanya kalau <html> punya atribut data-portal. Tanpa atribut itu game berjalan persis seperti biasa.
+const PORTAL = document.documentElement.hasAttribute("data-portal"), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
 const cv = $("c"); let g = cv.getContext("2d"); // g dialihkan sebentar ke kanvas klip di buku
 let VW = 320, VH = 200, Z = 3;
 // Panggung selalu landscape. HP yang dipegang tegak: panggung diputar 90 derajat, tinggal miringkan HP-nya.
@@ -68,13 +70,29 @@ const MODS = {
   tenang: ["Air tenang", "Tidak ada aturan tambahan."], merah: ["Pasang merah", "Musuh lebih cepat, mutiara dobel."], arus: ["Arus deras", "Semua terseret ke satu arah."],
   keruh: ["Air keruh", "Jarak pandang menyempit."], purba: ["Pasang purba", "Darah musuh bertambah, poin dobel."],
 };
+// ---- Selam: mode utama versi portal. Sepuluh gelombang pertama turun cepat lewat semua zona, setelah itu tiap 3 gelombang zona dan aturannya diacak.
+const SELAM = [ // gelombang setara, kedalaman, isi (Palung diisi startPalung)
+  [1, 12, "piranha*4"], [2, 60, "ubur piranha*5 buntal"],
+  [6, 240, "viper piranha*4 ubur cumi"], [7, 390, "piranha*2 sungut piranha*3 ubur buntal"], [8, 540, "piranha*5 viper*2 ubur*2 cumi buntal"], [10, 700, "martil piranha buntal piranha"],
+  [11, 1100, "sungut piranha*3 sungut*2 belut viper"], [12, 1500, "belut sungut*3 piranha*4 belut viper*2 buntal"], [16, 2600, ""], [17, 3400, ""],
+], SELAM_N = SELAM.length, TENANG = { mod: "tenang", a: 0 };
+const isi = (s) => s.split(" ").filter(Boolean).flatMap((x) => { const [k, n] = x.split("*"); return Array(+n || 1).fill(k); });
+function selamTide(n) {
+  if (n <= SELAM_N) return TENANG; const i = floor((n - SELAM_N - 1) / 3);
+  while (G.tides.length <= i) { const p = G.tides[G.tides.length - 1] || { z: 3 }, z = pick([1, 2, 3].filter((x) => x !== p.z)); G.tides.push({ z, mod: pick(Object.keys(MODS).filter((m) => m !== "tenang" && m !== p.mod && (m !== "keruh" || z < 2))), a: random() * TAU, bos: G.tides.length % 2 === 0 }); }
+  return G.tides[i];
+}
+const selamEff = (n) => { if (n <= SELAM_N) return SELAM[n - 1][0]; const T = selamTide(n); return T.z * 5 + [2, 3, T.bos ? 5 : 4][(n - SELAM_N - 1) % 3]; };
+const selamDepth = (n) => (n < 1 ? 0 : n <= SELAM_N ? SELAM[n - 1][1] : SELAM[SELAM_N - 1][1] + (n - SELAM_N) * 450);
+const tideBaru = (n) => (G.selam ? n > SELAM_N && (n - SELAM_N - 1) % 3 === 0 : G.tide && n % 5 === 1); // gelombang pertama dari pasang baru
 function tideOf(n) {
+  if (G.selam) return selamTide(n);
   const i = floor((n - 1) / 5); while (G.tides.length <= i) { const k = G.tides.length, p = G.tides[k - 1], z = k < 4 ? k : pick([0, 1, 2, 3].filter((x) => x !== p.z)); G.tides.push({ z, mod: k ? pick(Object.keys(MODS).filter((m) => m !== "tenang" && m !== p.mod && (m !== "keruh" || z < 2))) : "tenang", a: random() * TAU }); }
   return G.tides[i];
 }
-const eff = (n) => (G.tide && n > 0 ? tideOf(n).z * 5 + (n - 1) % 5 + 1 : n); // gelombang setara di perjalanan biasa
+const eff = (n) => (G.selam && n > 0 ? selamEff(n) : G.tide && n > 0 ? tideOf(n).z * 5 + (n - 1) % 5 + 1 : n); // gelombang setara di perjalanan biasa
 const mod = () => (G.tide && G.wave > 0 && !DEMO ? tideOf(G.wave).mod : "tenang");
-const stageOf = (m) => { const n = eff(m); return zoneAt(n); }, zoneAt = (n) => (n <= 5 ? 0 : n <= 10 ? 1 : n <= 15 ? 2 : 3), depthOf = (m) => { const n = eff(m), z = zoneAt(n); return ZONES[z].depth + (n - [1, 6, 11, 16][z]) * [9, 140, 180, 400][z]; };
+const stageOf = (m) => { const n = eff(m); return zoneAt(n); }, zoneAt = (n) => (n <= 5 ? 0 : n <= 10 ? 1 : n <= 15 ? 2 : 3), depthOf = (m) => { if (G.selam) return selamDepth(m); const n = eff(m), z = zoneAt(n); return ZONES[z].depth + (n - [1, 6, 11, 16][z]) * [9, 140, 180, 400][z]; };
 let ROCKS = ROCK_SETS[0], GRASS = GRASS_SETS[0];
 function setStage(z) { G.stage = z; ROCKS = ROCK_SETS[z]; GRASS = GRASS_SETS[z]; }
 const rim = (x, y) => { const r = 90, qx = abs(x - AW / 2) - (AW / 2 - 44 - r), qy = abs(y - AH / 2) - (AH / 2 - 44 - r); return r - (hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0)); };
@@ -90,6 +108,7 @@ function contain(o, m, rocks = true) {
 const AU = { ctx: null, mute: false, out: null, next: 0, step: 0 };
 try { AU.mute = localStorage.getItem("todak.mute") === "1"; } catch {}
 function audio() {
+  if (PORTAL && navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // permainan mulai sendiri; bunyi menunggu sentuhan pertama supaya tidak menumpuk
   if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
   if (AU.ctx.state !== "running") AU.ctx.resume().catch(() => {});
 }
@@ -185,7 +204,7 @@ function music() {
 }
 
 // ---------------------------------------------------------------- keadaan
-const G = { mode: "menu", t: 0, wave: 0, score: 0, combo: 0, comboT: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, stage: 0, fade: 0, stop: 0, shake: 0, flash: 0, banner: null, clearT: 0, ups: {}, best: 0, endless: false, tent: [], clouds: [], bolts: [], lures: [], jt: 0, black: 0, dv: 0, out: 0, ph: null, noise: 0, phT: 0, red: 0, hearts: [], heard: null, tide: false, tides: [], newZone: 0 };
+const G = { mode: "menu", t: 0, wave: 0, score: 0, combo: 0, comboT: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, stage: 0, fade: 0, stop: 0, shake: 0, flash: 0, banner: null, clearT: 0, ups: {}, best: 0, endless: false, tent: [], clouds: [], bolts: [], lures: [], jt: 0, black: 0, dv: 0, out: 0, ph: null, noise: 0, phT: 0, red: 0, hearts: [], heard: null, tide: false, tides: [], newZone: 0, selam: false, hint: null };
 try { G.best = +localStorage.getItem("todak.best") || 0; } catch {}
 const P = {}, CAM = { x: AW / 2, y: AH / 2 };
 const STAGES = ["arena_siang", "arena_senja", "arena_malam", "arena_palung"], DEEP = ["#0c4a6b", "#070c2c", "#07040f", "#030205"];
@@ -193,6 +212,9 @@ const STAGES = ["arena_siang", "arena_senja", "arena_malam", "arena_palung"], DE
 let ZB = { open: 0, seen: 0 }, TB = { wave: 0, score: 0 }; try { ZB = { ...ZB, ...JSON.parse(localStorage.getItem("todak.zona")) }; TB = { ...TB, ...JSON.parse(localStorage.getItem("todak.tide")) }; } catch {}
 const saveZ = () => { try { localStorage.setItem("todak.zona", JSON.stringify(ZB)); localStorage.setItem("todak.tide", JSON.stringify(TB)); } catch {} };
 function openZone(z) { if (z > ZB.open) { ZB.open = z; G.newZone = z; saveZ(); } }
+// rekor mode Selam: n = berapa kali main
+let SB = { n: 0, deep: 0, wave: 0, score: 0 }; if (PORTAL) try { SB = { ...SB, ...JSON.parse(localStorage.getItem("todak.selam")) }; } catch {}
+const saveS = () => { try { localStorage.setItem("todak.selam", JSON.stringify(SB)); } catch {} };
 const lvl = (k) => G.ups[k] || 0;
 function resetPlayer() { Object.assign(P, { x: AW / 2, y: AH / 2, vx: 0, vy: 0, a: 0, r: 8, hp: 4, maxHp: 4, ch: 2, re: 0, dash: 0, da: 0, inv: 0, grace: 0, shield: 0, freeT: 0, freeN: 0, dimT: 0, lite: 1, flare: 0, slow: 0, pals: [], guardT: 0, hit: new Set(), swim: 0, dead: 0 }); }
 resetPlayer();
@@ -209,6 +231,7 @@ const FOE = {
 };
 const BOSS = { martil: "HIU MARTIL!", raksasa: "CUMI RAKSASA!", martil_merah: "MARTIL MERAH!", sungut_raksasa: "SUNGUT RAKSASA!", leviathan: "LEVIATHAN" }, isBoss = (f) => f.k in BOSS;
 function waveList(m) {
+  if (G.selam) { if (m <= SELAM_N) return isi(SELAM[m - 1][2]); const L = zoneList(eff(m)); if (L[0] === "raksasa" && random() < 0.5) L[0] = "martil_merah"; return L; }
   const n = eff(m), L = zoneList(n); if (!G.tide || m <= 20) return L;
   // pasang lanjutan: tamu dari zona lain, dan bos pertama diganti kembarannya yang marah
   if (L[0] === "martil") L[0] = "martil_merah"; const z = zoneAt(n), guest = [["viper", "belut", "kerangka"], ["belut", "kepiting", "mutan"], ["kerangka", "mutan", "buntal"], []][z], c = min(5, 1 + floor((m - 16) / 5)); for (let i = 0; guest.length && i < c; i++) L.splice(1 + floor(random() * L.length), 0, pick(guest)); return L;
@@ -230,6 +253,7 @@ function spawn(k, x, y) {
   const d = FOE[k], hpUp = k in BOSS ? 0 : (G.wave > 20 ? 1 + floor((G.wave - 20) / 15) : 0) + (mod() === "purba" ? 1 : 0);
   const f = { k, x, y, vx: 0, vy: 0, a: atan2(P.y - y, P.x - x), r: d.r, hp: d.hp + hpUp, st: "idle", t: rnd(0.2, 1.2), swim: rnd(0, 4), fl: 0, seed: random() * TAU, side: random() < 0.5 ? 1 : -1 };
   if (isBoss(f)) { f.hp += G.wave > 20 ? 10 + (G.wave - 20) * 3 : 0; f.max = f.hp; f.st = "prowl"; f.t = 1.6; f.seq = 0; G.boss = f; if (k !== "leviathan") { SFX.roar(); shake(6); } }
+  if (G.selam && k === "martil") { f.hp = f.max = 15; f.ringan = true; } // bos pertama di versi portal: darah lebih sedikit, serudukan satu hati
   unlock("m:" + k, k); G.foes.push(f); return f;
 }
 function startWave(n) {
@@ -237,19 +261,19 @@ function startWave(n) {
   if (stageOf(n) !== G.stage) setStage(stageOf(n));
   for (const k in G.ups) for (let i = 1; i <= G.ups[k]; i++) unlock(`t:${k}:${i}`);
   G.ph = null; G.alarm = false; G.hearts = []; if (PALUNG(n)) startPalung(n);
-  G.banner = { s: eff(n) === 20 ? "LEVIATHAN TIDUR" : G.tide && n % 5 === 1 && n > 1 ? MODS[mod()][0].toUpperCase() : G.ph ? "SSST, PELAN" : BOSS[G.queue[0]] || "GELOMBANG " + n, t: 2 }; SFX.wave();
-  P.ch = maxCh(); G.save = { wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
+  G.banner = { s: eff(n) === 20 ? "LEVIATHAN TIDUR" : tideBaru(n) && n > 1 ? MODS[mod()][0].toUpperCase() : G.ph ? "SSST, PELAN" : BOSS[G.queue[0]] || "GELOMBANG " + n, t: 2 }; SFX.wave();
+  P.ch = maxCh(); G.save = { selam: G.selam, lanjut: G.lanjut || 0, wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
 }
-function newGame(from, tide) {
-  audio(); resetPlayer(); Object.assign(G, { mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
+function newGame(from, tide, selam) {
+  if (selam) tide = true; audio(); resetPlayer(); Object.assign(G, { selam: !!(from ? from.selam : selam), lanjut: from?.lanjut || 0, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
   if (from) { Object.assign(G, { score: from.score, pearls: from.pearls, ups: { ...from.ups }, tide: !!from.tide, tides: from.tides || [], from: from.from || 0, tw: from.tw || 0 }); P.hp = from.hp; P.maxHp = from.maxHp; }
   if (!from && !tide && !MAIN.tut) return startTut();
-  G.tut = null; show(null); startWave(from ? from.wave : 1); pals();
+  G.tut = null; show(null); startWave(from ? from.wave : 1); pals(); if (G.selam && !from && !MAIN.tut) startHint();
 }
 // pindah zona: todak menyelam, layar gelap, lalu dasar laut baru muncul
 function dive(n) { G.mode = "dive"; G.dv = 0; G.next = n; G.d0 = depthOf(G.wave); P.vx = P.vy = P.dash = 0; G.gems = []; G.clouds = []; G.fx = []; G.parts = []; SFX.dive(); show("dive"); }
 // jalan pintas: talent acak setara perjalanan normal, sisanya dipilih sendiri
-function skip(z) { audio(); resetPlayer(); Object.assign(G, { mode: "play", score: 0, combo: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, ups: {}, tide: false, tides: [], newZone: 0, clouds: [], bolts: [], tent: [], lures: [], ph: null, hearts: [], wave: z * 5, picks: 4, save: null, tw: 0, medals: [] });
+function skip(z) { audio(); resetPlayer(); Object.assign(G, { selam: false, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, ups: {}, tide: false, tides: [], newZone: 0, clouds: [], bolts: [], tent: [], lures: [], ph: null, hearts: [], wave: z * 5, picks: 4, save: null, tw: 0, medals: [] });
   if (z > 1) for (let i = 0; i < (z > 2 ? 10 : 5); i++) take(pick(UPK.filter((k) => !UPS[k][3] && lvl(k) < (z > 2 ? 3 : 2))));
   offer();
 }
@@ -400,7 +424,7 @@ function player(dt) {
   if (G.jt >= 3) for (const [a, b] of links()) if (segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 9) { hurt((a.x + b.x) / 2, (a.y + b.y) / 2, true); break; }
   for (const f of G.foes) for (const [i, [x, y, r]] of body(f).entries()) {
     if (f.st === "ball" || G.ph === "diam" || f.k === "leviathan" || f.k === "kepiting" || f.st === "pile" || f.st === "tired" || G.t < (f.para || 0) || (isBoss(f) && (f.st === "stun" || (f.st !== "charge" && f.st !== "suck" && i > 0)))) continue;
-    if (hypot(x - P.x, y - P.y) < r + 5) { if (f.k === "sungut" && f.st === "lunge") bitten(f); else if (f.st === "suck" && i === 0 && P.dash <= 0) swallow(f); else hurt(x, y, false, isBoss(f) && f.st === "charge" ? 2 : 1); break; } // serudukan bos: dua hati
+    if (hypot(x - P.x, y - P.y) < r + 5) { if (f.k === "sungut" && f.st === "lunge") bitten(f); else if (f.st === "suck" && i === 0 && P.dash <= 0) swallow(f); else hurt(x, y, false, isBoss(f) && f.st === "charge" && !f.ringan ? 2 : 1); break; } // serudukan bos: dua hati
   }
 }
 // racun, remora, anak ubur-ubur
@@ -736,6 +760,7 @@ function leviHit(f, ox, oy, tx, ty, wide) {
 // ---------------------------------------------------------------- alur permainan
 function director(dt) {
   if (G.tut) return tutor(dt);
+  if (G.hint) return hinter(dt);
   if (G.mode !== "play" || P.dead) return;
   G.spawnT -= dt;
   if (G.queue.length && G.spawnT <= 0 && G.foes.length + G.marks.length < (G.stage === 2 ? min(9, 7 + floor((G.wave - 11) / 3)) : min(G.wave > 20 ? 11 : 99, 5 + floor(G.wave * 0.8)))) {
@@ -774,33 +799,35 @@ function offer() {
   const open = UPK.filter((k) => !UPS[k][3] && lvl(k) < 3).sort(() => random() - 0.5), fresh = open.filter((k) => !lvl(k)), pool = [];
   if (fresh.length) pool.push(fresh[0]); // selalu ada satu yang belum pernah diambil
   for (const k of open) if (pool.length < 3 && !pool.includes(k)) pool.push(k);
-  const curse = UPK.filter((k) => UPS[k][3] && !lvl(k)); if (G.wave >= 10 && curse.length && random() < 0.75) { if (pool.length > 2) pool.pop(); pool.push(pick(curse)); }
+  const curse = UPK.filter((k) => UPS[k][3] && !lvl(k)); if (G.wave >= (G.selam ? 7 : 10) && curse.length && random() < 0.75) { if (pool.length > 2) pool.pop(); pool.push(pick(curse)); }
   if (!pool.length) return go(G.wave + 1);
   pool.sort(() => random() - 0.5);
   G.mode = "pick"; $("cards").innerHTML = pool.map((k) => `<button data-k="${k}"${UPS[k][3] ? ' class="kutuk"' : ""}>${icon(k)}<b>${UPS[k][0]}</b><span>${UPS[k][2][lvl(k)]}</span><small>${UPS[k][1]}${UPS[k][3] ? "" : lvl(k) ? ", tingkat " + (lvl(k) + 1) : ", baru"}</small></button>`).join("");
-  $("pickT").textContent = G.picks ? `Pilih talent, sisa ${G.picks}` : "Pilih satu"; { const n = G.wave + 1, t = !G.picks && G.tide && n % 5 === 1 ? MODS[tideOf(n).mod] : null; $("pickP").textContent = G.newZone ? ZNAME[G.newZone] + " terbuka! Mulai sekarang kamu bisa berangkat dari sana." : t ? `Pasang berikutnya: ${t[0]}. ${t[1]}` : ""; G.newZone = 0; } show("pick"); IN.joy = null; const at = performance.now();
+  $("pickT").textContent = G.picks ? `Pilih talent, sisa ${G.picks}` : "Pilih satu"; { const n = G.wave + 1, t = !G.picks && tideBaru(n) ? MODS[tideOf(n).mod] : null; $("pickP").textContent = G.newZone ? ZNAME[G.newZone] + " terbuka! Mulai sekarang kamu bisa berangkat dari sana." : t ? `Pasang berikutnya: ${t[0]}. ${t[1]}` : ""; G.newZone = 0; } show("pick"); IN.joy = null; const at = performance.now();
   for (const b of $("cards").children) b.onclick = () => { if (performance.now() - at < 350 || G.mode !== "pick") return; const k = b.dataset.k; take(k); if (lvl(k) > 2) award("jurus"); if (UPK.filter((q) => UPS[q][3] && lvl(q)).length > 1) award("gelap"); UPS[k][3] ? SFX.curse() : SFX.heal(); if (G.picks > 1) { G.picks--; return offer(); } G.picks = 0; G.mode = "play"; show(null); go(G.wave + 1); };
   $("cards").firstChild.focus({ preventScroll: true });
 }
 function gameOver(win) {
-  G.mode = "end"; if (!win) { MAIN.mati++; reach(); } keepMain(); G.save = null; G.banner = null; const id = (x) => x.toLocaleString("id-ID"); let line;
-  if (G.tide) { const rec = G.wave > TB.wave || (G.wave === TB.wave && G.score > TB.score); if (rec) { TB = { wave: G.wave, score: G.score }; saveZ(); } line = `Endless tide: bertahan sampai gelombang ${G.wave}, skor ${id(G.score)}. ` + (rec ? "Rekor baru!" : `Rekor gelombang ${TB.wave}.`); }
+  G.mode = "end"; if (!win) { MAIN.mati++; reach(); } keepMain(); G.mati = G.selam ? G.save : null; G.save = null; G.hint = null; G.banner = null; const id = (x) => x.toLocaleString("id-ID"); let line;
+  if (G.selam) { const d = depthOf(G.wave), rec = d > SB.deep || (d === SB.deep && G.score > SB.score); SB.n++; if (rec) { SB.deep = d; SB.wave = G.wave; SB.score = G.score; } saveS(); line = `Kedalaman ${id(d)} meter, skor ${id(G.score)}. ` + (rec ? (SB.n > 1 ? "Rekor baru!" : "") : `Rekormu ${id(SB.deep)} meter.`); }
+  else if (G.tide) { const rec = G.wave > TB.wave || (G.wave === TB.wave && G.score > TB.score); if (rec) { TB = { wave: G.wave, score: G.score }; saveZ(); } line = `Endless tide: bertahan sampai gelombang ${G.wave}, skor ${id(G.score)}. ` + (rec ? "Rekor baru!" : `Rekor gelombang ${TB.wave}.`); }
   else { const rec = G.score > G.best; if (rec) { G.best = G.score; try { localStorage.setItem("todak.best", G.best); } catch {} } line = `Skor ${id(G.score)} di gelombang ${G.wave}, kedalaman ${id(depthOf(G.wave))} meter. ` + (rec ? "Rekor baru!" : `Rekor ${id(G.best)}.`); }
   if (win && G.newZone) { line += " Endless tide sekarang terbuka."; G.newZone = 0; }
   $("endT").textContent = win ? "Leviathan tumbang!" : MAIN.nama ? MAIN.nama + " tumbang" : "Kamu tumbang"; $("endP").textContent = line; $("endL").innerHTML = (G.medals || []).slice(0, 8).map((k) => `<li>${medal(k)}<span>${LEN[k][0]}</span></li>`).join(""); G.medals = []; MEDALQ.length = 0; medalT = 0;
-  $("cont").hidden = !win; show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
+  $("cont").hidden = !win; if (PORTAL) { $("lanjut").hidden = !G.mati || G.lanjut > 0; $("again").textContent = G.selam ? "Selam lagi" : "Main lagi"; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
 }
 function show(id) {
   for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale"]) $(s).hidden = s !== id;
-  $("tut").hidden = !!id || !G.tut || G.tut.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
+  $("tut").hidden = !!id || !(G.tut || G.hint) || G.tut?.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
 }
 
 function pause() { if (G.mode !== "play") return; G.mode = "stop"; IN.joy = null; for (const k in keys) keys[k] = 0; $("have").innerHTML = UPK.filter(lvl).map((k) => `<li>${icon(k)}<span>${UPS[k][0]}${UPS[k][3] ? "" : " " + lvl(k)}</span></li>`).join(""); show("stop"); $("resume").focus({ preventScroll: true }); }
 function resume() { G.mode = "play"; show(null); }
 function menu() {
-  G.mode = "menu"; G.save = null; G.tut = null; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
+  G.mode = "menu"; G.save = null; G.tut = null; G.hint = null; G.selam = false; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (!OPEN) opening(); else if (!MAIN.asked) askName();
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n; return; } // cerita terbuka setelah sekali main
+   if (!OPEN) opening(); else if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
 // Tiap klip adalah adegan pendek yang diperagakan langsung oleh mesin game di kanvas kecil.
@@ -817,7 +844,7 @@ const MOVES = { martil: { charge: 0, stun: 1 }, raksasa: { call: 0, swell: 1, ch
 function watchBoss() { const B = G.boss; if (!B || DEMO) return; const i = MOVES[B.k]?.[B.st]; if (i !== undefined) unlock(`b:${B.k}:${i}`); if (B.segs && !weakLeft(B).length) unlock("b:leviathan:4"); }
 function toasts(dt) {
   const el = $("toast"); if (G.mode !== "play") { if (G.mode !== "stop") TOAST.length = 0; el.hidden = true; toastT = 0; return; }
-  toastT -= dt; if (toastT > 0) return; const k = TOAST.shift(); if (!k) { el.hidden = true; return; }
+  if (G.hint) return; toastT -= dt; if (toastT > 0) return; const k = TOAST.shift(); if (!k) { el.hidden = true; return; }
   const E = ENTRY[k]; $("toastT").textContent = "Baru di buku: " + E.name; $("toastP").textContent = E.tip; const c = $("toastI"); iconOf(c, k); el.hidden = false; toastT = 4.2;
 }
 
@@ -1162,7 +1189,7 @@ function tally(f) {
 function struck(f, o) { if (!DEMO && !G.foes.includes(o)) { f.got = (f.got || 0) + 1; if (f.got > 2) award("bom"); } }
 function cleared() {
   if (DEMO) return; award("tetes"); if (eff(G.wave) % 5 === 0) { if (!G.luka) award("licin"); if (P.hp === 1) award("tanduk"); }
-  if (G.tide) { G.tw = (G.tw || 0) + 1; MAIN.tw = max(MAIN.tw, G.tw); } reach(); keepMain();
+  if (G.tide && !G.selam) { G.tw = (G.tw || 0) + 1; MAIN.tw = max(MAIN.tw, G.tw); } reach(); keepMain();
 }
 // pemain lama: bos yang jelas sudah kalah dan buku yang sudah terisi langsung dihitung
 function catchUp() { ["martil", "raksasa", "sungut", "levi"].forEach((k, i) => { if (ZB.open > i) award(k); }); if (ZB.open > 0) award("tetes"); for (const z of [0, 1, 2, 3]) if (ZB.open >= z) MAIN.deep = max(MAIN.deep, z ? depthOf(z * 5) : 0); reach(); G.medals = []; }
@@ -1175,7 +1202,7 @@ function whoDone(save) { if (save) { const n = cleanName($("whoI").value); if (!
 $("who").addEventListener("submit", (e) => { e.preventDefault(); whoDone(true); }); $("whoX").onclick = () => whoDone(false);
 function drawMe() {
   const got = LENK.filter((k) => MAIN.len[k]).sort((a, b) => MAIN.len[b] - MAIN.len[a]), n = got.length, baru = new Set(got.slice(0, max(0, n - MAIN.lihat)));
-  $("me").innerHTML = `<span class="siapa"><b>${MAIN.nama || "Isi nama"}</b><small>${gelar()}</small><small>${n}/${LENK.length} lencana</small>${G.best ? `<small>Rekor ${angka(G.best)}</small>` : ""}</span><span class="rak">${LENK.map((k) => (baru.has(k) ? medal(k).replace('class="med', 'class="baru med') : medal(k))).join("")}</span>${baru.size ? `<em>${baru.size} baru</em>` : ""}`;
+  $("me").innerHTML = `<span class="siapa"><b>${MAIN.nama || "Isi nama"}</b><small>${gelar()}</small><small>${n}/${LENK.length} lencana</small>${SB.deep ? `<small>Rekor ${angka(SB.deep)} m</small>` : G.best ? `<small>Rekor ${angka(G.best)}</small>` : ""}</span><span class="rak">${LENK.map((k) => (baru.has(k) ? medal(k).replace('class="med', 'class="baru med') : medal(k))).join("")}</span>${baru.size ? `<em>${baru.size} baru</em>` : ""}`;
 }
 $("me").onclick = () => { audio(); if (!MAIN.nama) return askName(); openBook(); at = leaves.indexOf("#3"); settle(); };
 
@@ -1202,7 +1229,7 @@ function startTut() {
   G.tut = { s: 0, n: 0, x: P.x, y: P.y, ui: null, end: 0 }; show(null); drawTut();
 }
 function drawTut() {
-  const T = G.tut, S = TUT[T.s]; T.ui = touchUI; $("tutG").innerHTML = touchUI ? S.gHp : S.gKb || S.gHp; $("tutT").textContent = S.t; $("tutP").textContent = touchUI ? S.hp : S.kb || S.hp;
+  const T = G.tut || G.hint, S = TUT[T.s]; T.ui = touchUI; $("tutG").innerHTML = touchUI ? S.gHp : S.gKb || S.gHp; $("tutT").textContent = (G.hint && T.s === 1 ? "Tusuk" : S.t); $("tutP").textContent = touchUI ? S.hp : S.kb || S.hp;
   $("tutN").innerHTML = TUT.map((_, i) => `<span class="${i < T.s ? "ok" : i === T.s ? "kini" : ""}"></span>`).join(""); $("dash").classList.toggle("ajak", T.s === 1); const c = $("tutG").querySelector("canvas"); if (c) iconOf(c, "piranha");
 }
 function tutor(dt) {
@@ -1218,14 +1245,26 @@ function nextTut() {
   if (T.s === 2) { let q, best = 1e9; for (let i = 0; i < 90; i++) { const c = spot(75), l = hypot(c[0] - P.x, c[1] - P.y), d = hypot(c[0] - AW / 2, c[1] - AH / 2) + (l > 125 ? 500 + l : 0); if (d < best) { best = d; q = c; } } const f = spawn("piranha", ...q); f.hold = 1; f.a = atan2(P.y - f.y, P.x - f.x); burst(f.x, f.y, 10, 70); P.ch = maxCh(); }
 }
 function endTut() { if (!G.tut) return; G.tut = null; MAIN.tut = 1; keepMain(); $("dash").classList.remove("ajak"); resetPlayer(); Object.assign(G, { foes: [], gems: [], score: 0, combo: 0, pearls: 0 }); show(null); startWave(1); pals(); }
-$("tutX").onclick = () => { audio(); endTut(); };
-$("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; newGame(); };
+// Versi portal: petunjuk yang sama, tapi sambil main. Satu piranha diam menunggu; begitu dia kena, gelombang pertama langsung jalan.
+function startHint() {
+  G.hint = { s: 0, n: 0, x: P.x, y: P.y, ui: null, q: G.queue.slice(1) }; G.queue = []; G.banner = null;
+  const f = spawn("piranha", P.x + 130, P.y); f.hold = 1; f.a = PI; show(null); drawTut();
+}
+function hinter(dt) {
+  const T = G.hint, to = (s) => { if (s > T.s) { T.s = s; SFX.pearl(); drawTut(); } }; if (P.dead) return; P.inv = max(P.inv, 0.2); if (T.ui !== touchUI) drawTut();
+  if (T.s === 0) { for (const k of "uldr") $("tutG").querySelector(".key." + k)?.classList.toggle("on", !!keys[k]); if (hypot(IN.x, IN.y) > 0.2) T.n += hypot(P.x - T.x, P.y - T.y); T.x = P.x; T.y = P.y; if (T.n > 45) to(1); }
+  if (P.dash > 0) T.d = 1; else if (T.d) to(2);
+  if (!G.foes.length) endHint();
+}
+function endHint() { const T = G.hint; if (!T) return; G.hint = null; MAIN.tut = 1; keepMain(); for (const f of G.foes) f.hold = 0; G.queue = T.q; G.spawnT = 0.5; P.inv = max(P.inv, 0.8); G.banner = { s: "AWAS!", t: 1.2 }; $("dash").classList.remove("ajak"); show(null); }
+$("tutX").onclick = () => { audio(); G.hint ? endHint() : endTut(); };
+$("tutO").onclick = () => { audio(); autoFull(); MAIN.tut = 0; G.from = 0; PORTAL ? selam() : newGame(); };
 
 // ---------------------------------------------------------------- layar penuh
 // Browser hanya mengizinkan layar penuh setelah ada sentuhan. Di HP, sentuhan itu diambil dari layar pembuka,
 // supaya layar sudah penuh dan rebah sebelum nama ditanyakan. Di laptop, dari klik pertama di mana saja.
-const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
-const HP = matchMedia("(pointer:coarse)").matches, STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || HP);
+const root = document.documentElement, FSOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const HP = matchMedia("(pointer:coarse)").matches, STAND = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches, IPHONE = /iPhone|iPod/.test(navigator.userAgent), FSBTN = !STAND && (FSOK || HP) && !(PORTAL && !TOPWIN);
 let fsOff = false, fsSelf = false, fsWhy = "", fsWait = null, INST = null; try { fsOff = !HP && localStorage.getItem("todak.layar") === "0"; } catch {}
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 async function tryFull() {
@@ -1235,7 +1274,7 @@ async function tryFull() {
   resize(); return true;
 }
 function goFull() { if (isFull()) return Promise.resolve(true); return fsWait ||= tryFull().finally(() => { fsWait = null; }); }
-function autoFull() { if (!fsOff && !STAND) return goFull(); }
+function autoFull() { if (PORTAL && !(HP && TOPWIN)) return; if (!fsOff && !STAND) return goFull(); }
 const drawFull = () => { const on = isFull(); $("full").innerHTML = `<svg viewBox="0 0 12 12"><path d="${on ? "M3 1h2v4H1V3h2zM7 1h2v2h2v2H7zM1 7h4v4H3V9H1zM7 7h4v2H9v2H7z" : "M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"}"/></svg>`; $("full").setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh"); };
 $("full").onclick = async () => {
   audio(); $("full").blur(); const on = isFull(); fsOff = on; if (!HP) try { localStorage.setItem("todak.layar", on ? "0" : "1"); } catch {}
@@ -1244,7 +1283,7 @@ $("full").onclick = async () => {
 // keluar lewat Esc atau gestur: jeda, dan jangan dipaksa penuh lagi sampai halaman dibuka ulang
 for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { drawFull(); resize(); if (!isFull()) { if (!fsSelf) { if (!document.hidden) fsOff = true; pause(); } fsSelf = false; } });
 // kolom nama dilewati supaya papan ketik tidak terganggu
-addEventListener("click", (e) => { if (!HP && !isFull() && !e.target.closest?.("#full, input, label")) autoFull(); }, true);
+addEventListener("click", (e) => { if (!PORTAL && !HP && !isFull() && !e.target.closest?.("#full, input, label")) autoFull(); }, true);
 
 // ---- kalau tetap tidak bisa: katakan sebabnya dan jalan keluarnya
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); INST = e; $("pasangB").hidden = false; });
@@ -1258,7 +1297,7 @@ let nextUp = null;
 $("pasangX").onclick = () => { $("pasang").hidden = true; try { localStorage.setItem("todak.pasang", fsWhy); } catch {} const f = nextUp; nextUp = null; f?.(); };
 
 // ---- layar pembuka di HP
-let OPEN = !HP;
+let OPEN = !HP || PORTAL; // versi portal tidak punya layar pembuka
 function opening() { if (OPEN) return; $("mulai").hidden = false; }
 async function begin() {
   if (OPEN) return; OPEN = true; audio(); $("mulai").classList.add("pergi"); const ok = STAND || (await Promise.race([goFull(), new Promise((f) => setTimeout(() => f(isFull()), 1500))])); $("mulai").hidden = true;
@@ -1273,16 +1312,24 @@ const drawMute = () => { $("mute").innerHTML = SPK + (AU.mute ? OFF : ON); $("mu
 function toggleMute() { AU.mute = !AU.mute; if (AU.out) AU.out.gain.value = AU.mute ? 0 : 0.5; try { localStorage.setItem("todak.mute", AU.mute ? "1" : "0"); } catch {} drawMute(); }
 $("pause").innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
 // sentuhan pertama menyalakan suara, bukan mematikannya
-$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); autoFull(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
+$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); autoFull(); if (PORTAL) return selam(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (PORTAL) return tell("awal", () => { menu(); zones(); }); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
 const ZNAME = ["Terumbu", "Laut Senja", "Tengah Malam", "Palung", "Endless tide"], LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V3h1V2h1V1h2v1h1v1h1v2h1v6H2V5zM5 3v2h2V3zM5 7v2h2V7z" fill-rule="evenodd"/></svg>';
 function zones() {
   for (const b of document.querySelectorAll("#zones [data-z]")) { const z = +b.dataset.z, open = z <= ZB.open; b.disabled = !open; b.querySelector(".lock").innerHTML = open ? "" : LOCK; b.querySelector(".info").textContent = open ? b.dataset.info : `Tamatkan ${ZNAME[z - 1]} dulu`; b.querySelector("em").hidden = !(open && z > ZB.seen); }
   $("tideBest").textContent = ZB.open > 3 && TB.wave ? `Rekor: gelombang ${TB.wave}` : ""; show("zones");
 }
 function depart(z) { if (z > ZB.open) return; autoFull(); G.from = z; if (z > ZB.seen) { ZB.seen = z; saveZ(); } tell("awal", () => (z === 4 ? newGame(null, true) : z ? tell(BAB[z], () => skip(z)) : newGame())); }
-for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => depart(G.from || 0); $("other").onclick = () => { menu(); zones(); };
+for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => { if (!G.selam) return depart(G.from || 0); if (performance.now() - G.endAt > 500) selam(); }; $("other").onclick = () => { const s = G.selam; menu(); if (!s) zones(); };
 
 $("cont").onclick = () => { G.tide = true; G.from = 4; G.tides = [0, 1, 2, 3].map((z) => ({ z, mod: "tenang", a: 0 })); ZB.seen = 4; saveZ(); offer(); };
+// ---- versi portal: mulai Selam, dan lanjut sekali setelah menonton iklan
+function selam() { autoFull(); G.from = 0; newGame(null, true, true); }
+// Tempat iklan. Untuk sekarang hanya kartu contoh tiga detik; nanti isi `tonton` diganti panggilan SDK portal, sisanya tidak berubah.
+const IKLAN = { tonton(selesai) { const el = $("iklan"); let n = 3; el.hidden = false; const tik = () => { if (!n) { el.hidden = true; return selesai(); } $("iklanN").textContent = n--; setTimeout(tik, 1000); }; tik(); } };
+if (PORTAL) {
+  $("lanjut").onclick = () => { const S = G.mati; if (!S || G.lanjut || !$("iklan").hidden || performance.now() - G.endAt < 500) return; audio(); IKLAN.tonton(() => { if (G.mode === "end" && G.mati === S) newGame({ ...S, hp: S.maxHp, score: G.score, lanjut: 1 }); }); };
+  if (HP && TOPWIN) addEventListener("pointerup", () => autoFull(), { once: true, capture: true });
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); addEventListener("blur", () => { for (const k in keys) keys[k] = 0; });
 
 // ---------------------------------------------------------------- perbarui
@@ -1417,7 +1464,7 @@ function draw() {
   for (const p of G.gems) if (p.t < 11 || floor(p.t * 8) % 2) cell(IMG.benda, 16, ITEM.mutiara + floor(p.t * 7) % 4, 0, p.x, p.y + sin(p.t * 4));
   if (B && B.st === "stun") for (let i = 0; i < 3; i++) { const a = G.t * 4 + i / 3 * TAU; cell(IMG.benda, 16, ITEM.bintang, 0, B.x + cos(B.a) * 24 + cos(a) * 17, B.y + sin(B.a) * 24 + sin(a) * 9 - 8); }
   for (const p of P.pals) cell(IMG.remora, 22, floor(p.swim) % 4, dirOf(p.a), p.x, p.y);
-  if (seen && !(P.inv > 0 && !G.tut && P.dash <= 0 && P.hp > 0 && G.mode === "play" && floor(G.t * 18) % 2)) cell(IMG.todak, 48, pf, pd, P.x, P.y);
+  if (seen && !(P.inv > 0 && !G.tut && !G.hint && P.dash <= 0 && P.hp > 0 && G.mode === "play" && floor(G.t * 18) % 2)) cell(IMG.todak, 48, pf, pd, P.x, P.y);
   if (seen && G.mode !== "menu") { if (lvl("penjaga")) { const [x, y] = guard(); cell(IMG.anak, 20, floor(G.t * 8) % 6, 0, x, y); } if (P.shield) cell(IMG.selubung, 52, floor(G.t * 6) % 4, 0, P.x, P.y); }
   for (const s of G.shots) cell(IMG.benda, 16, ITEM.tinta + floor(s.t * 8) % 2, 0, s.x, s.y);
   for (const b of G.bolts) zapLine(b.x, b.y, b.X, b.Y, 5, ["#2f6fd6", "#5ff2e0", "#ffffff"]);
@@ -1470,8 +1517,8 @@ function frame(now) {
   if (G.mode === "dive") { const was = G.dv; G.dv += dt; if (was < 1.5 && G.dv >= 1.5) { setStage(stageOf(G.next)); P.x = CAM.x = AW / 2; P.y = CAM.y = AH / 2 + 60; for (const p of P.pals) { p.x = P.x; p.y = P.y; } } if (G.dv > 3.7) { show(null); startWave(G.next); } else drawDive(); } 
   if (G.mode === "play" && !DEMO) MAIN.dt += dt; medals(dt); toasts(dt); if (G.mode === "book") { if (DEMO) demoFrame(dt); liveArt(); } else if (G.mode === "story") { if (TALE.ch) drawTale(dt); } else if (G.mode !== "dive") draw(); music();
 }
-function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
+function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } else if (PORTAL && !SB.n) selam(); requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-window.TODAK = { G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
+window.TODAK = { selam, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
 }
