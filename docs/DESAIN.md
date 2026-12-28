@@ -68,6 +68,7 @@ Pemilik menyebut isapannya "udah oke", jadi kekuatannya jangan diubah. Yang dibe
 ## Palung dua fase (usul pemilik)
 
 1. **Diam-diam:** monster tidur, penjaga buta berkeliling ke arah suara. Ada 2 atau 3 jantung yang harus ditusuk. Tiap tusukan mengisi meter **BISING**.
+   Panah penunjuk jantung mengitari ikan, bukan di tepi layar, karena di tepi sering tertutup panel dan tombol (permintaan pemilik). Panahnya hilang kalau jantungnya sudah dekat.
 2. **Pemicu:** semua jantung pecah, atau ketahuan lebih dulu.
 3. **Brutal:** arena merah. Kalau berhasil menyelinap, monster mulai lumpuh dan tusukan terisi dua kali lebih cepat. Kalau ketahuan, monster lebih ganas dan ada bala bantuan.
 

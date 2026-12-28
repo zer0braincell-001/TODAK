@@ -67,3 +67,5 @@ Bot yang sama (telat 0,15 detik, sekali main tanpa titik simpan, 45 detik uji pe
 Pemilik bertanya apakah perlu pengaturan. Dibuat kecil: musik, efek suara, guncangan layar, letak tombol Tusuk di HP, bahasa.
 
 Pemilik menilai semua tombol baru jelek. Dibuat ulang: tepi piksel dengan ikon, satu gaya di semua layar, tombol kecil di pojok dipindah ke baris di bawah tombol utama, pengaturan jadi ikon gir.
+
+Pemilik: panah penunjuk jantung di fase diam-diam kadang tertutup. Panahnya dipindah dari tepi layar ke sekitar ikan, dan bentuknya dibuat lebih runcing supaya arahnya jelas.

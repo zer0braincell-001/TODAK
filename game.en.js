@@ -1597,9 +1597,9 @@ function hud(ox, oy) {
   { const w = max(P.maxHp + P.shield, maxCh(), 4) * 14 + 8; g.fillStyle = "rgba(16,32,63,.78)"; g.fillRect(0, 0, w, 74); g.fillRect(w, 0, 2, 72); }
   $("dash").classList.toggle("empty", P.ch < 1);
   if (G.ph === "diam" && G.mode === "play") {
-    // penunjuk ke jantung atau ruas menyala terdekat
-    const q = [...G.hearts, ...(G.boss?.segs ? weakLeft(G.boss) : [])].sort((a, b) => hypot(a.x - P.x, a.y - P.y) - hypot(b.x - P.x, b.y - P.y))[0];
-    if (q) { const x = q.x - ox, y = q.y - oy; if (x < 0 || x > VW || y < 0 || y > VH) { const a = atan2(y - VH / 2, x - VW / 2), px = clamp(x, 12, VW - 12), py = clamp(y, 12, VH - 12); for (const [c, w] of [["#10203f", 2], [beatOf() > 0.4 ? "#fff0b8" : G.hearts.length ? "#ff8458" : "#c4ff66", 0]]) { g.fillStyle = c; g.beginPath(); const R = 8 + w * 2; g.moveTo(px + cos(a) * R, py + sin(a) * R); g.lineTo(px + cos(a + 2.4) * R, py + sin(a + 2.4) * R); g.lineTo(px + cos(a - 2.4) * R, py + sin(a - 2.4) * R); g.fill(); } } }
+    // penunjuk ke jantung atau ruas menyala terdekat: mengitari ikan, supaya tidak tertutup panel dan tombol di tepi layar
+    const jauh = (o) => hypot(o.x - P.x, o.y - P.y), q = [...G.hearts, ...(G.boss?.segs ? weakLeft(G.boss) : [])].sort((a, b) => jauh(a) - jauh(b))[0];
+    if (q && jauh(q) > 70) { const a = atan2(q.y - P.y, q.x - P.x), b = beatOf(), px = P.x - ox + cos(a) * (40 + b * 4), py = P.y - oy + sin(a) * (40 + b * 4); for (const [c, w] of [["#10203f", 2], [b > 0.4 ? "#fff0b8" : G.hearts.length ? "#ff8458" : "#c4ff66", 0]]) { g.fillStyle = c; g.beginPath(); for (const [d, r] of [[0, 11 + w * 1.6], [2.5, 10 + w * 1.3], [PI, 3 + w * 0.6], [-2.5, 10 + w * 1.3]]) g.lineTo(px + cos(a + d) * r, py + sin(a + d) * r); g.fill(); } }
     const w = min(150, VW - 60), x = round((VW - w) / 2), y = VH - (G.boss ? 34 : 18) - (touchUI && VW < VH ? 60 : 0), k = min(1, G.noise / 100); text("NOISE", VW / 2, y - 14, 2, k > 0.6 && floor(G.t * 8) % 2 ? "huruf_red" : "huruf", 0.5); g.fillStyle = "#10203f"; g.fillRect(x - 2, y - 2, w + 4, 9); g.fillStyle = "#33283c"; g.fillRect(x, y, w, 5); g.fillStyle = k > 0.6 ? "#e0364c" : k > 0.3 ? "#f08a24" : "#c4ff66"; g.fillRect(x, y, round(w * k), 5);
   }
   for (let i = 0; i < P.maxHp; i++) cell(IMG.benda, 16, i < P.hp ? ITEM.hati : ITEM.kosong, 0, 11 + i * 14, 11);
