@@ -1,7 +1,7 @@
 // Menyusun situs Swordfin yang berdiri sendiri: node alat/situs.mjs <folder hasil> [alamat situs]
 // Dipakai proyek Vercel "swordfin". Situs Todak (cabang main) tidak lewat sini.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-const [, , out = "dist", url = "https://swordfin-game.vercel.app"] = process.argv, akar = new URL("..", import.meta.url).pathname;
+const [, , out = "dist", url = "https://swordfin.vercel.app"] = process.argv, akar = new URL("..", import.meta.url).pathname;
 const KATA = "Fast pixel action under the sea. Dash, stab with your bill, and dive as deep as you can.";
 mkdirSync(out, { recursive: true });
 for (const f of ["game.js", "game.en.js", "sprites", "angka.woff2", "pixelify-400.woff2", "pixelify-700.woff2", "pixelify-LICENSE.txt", "jersey15-LICENSE.txt", "favicon.png", "ikon-192.png", "ikon-512.png", "ikon-penuh-512.png", "apple-touch-icon.png"]) cpSync(akar + f, `${out}/${f}`, { recursive: true });
