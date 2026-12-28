@@ -77,3 +77,5 @@ Pemilik minta suara lebih bagus dan ada lagu tema saat bertarung. Dibuat lagu te
 Pemilik: cover duel terlihat seperti buatan AI karena kebanyakan efek. Dibuat simpel: ikan, cumi, judul, laut polos. Tanpa ledakan, garis kecepatan, dan percikan.
 
 Pemilik: latar cover jangan sepolos itu. Latarnya memakai laut Terumbu asli dari `arena_siang.png`.
+
+Pemilik: efek dash jadi aneh. Yang berubah hanya suaranya, jadi desis aslinya dikembalikan.

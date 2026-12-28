@@ -163,7 +163,7 @@ function hiss(dur, f0, f1, vol = 0.25) {
 }
 const PENTA = [0, 3, 5, 7, 10], naik = (n) => 293.7 * 2 ** ((PENTA[n % 5] + 12 * floor(n / 5)) / 12); // combo naik mengikuti nada temanya
 const SFX = {
-  dash: () => { hiss(0.2, 500, 2400, 0.45); tone(150, 460, 0.13, "sine", 0.16); },
+  dash: () => hiss(0.2, 500, 2400, 0.5), // desis saja; nada naik pernah dicoba dan pemilik langsung merasa aneh
   kill: (n) => { const f = naik(min(n, 13)); tone(f, f * 1.01, 0.16, "square", 0.09); tone(f * 2, f * 2, 0.22, "triangle", 0.11, 0.03); tone(170, 48, 0.16, "sine", 0.34); hiss(0.14, 1100, 200, 0.4); tunduk(0.7, 0.07); },
   hit: () => { tone(200, 90, 0.1, "square", 0.13); tone(130, 55, 0.12, "sine", 0.26); hiss(0.08, 1500, 500, 0.3); },
   clank: () => { tone(900, 500, 0.07, "square", 0.12); tone(1300, 900, 0.09, "triangle", 0.15); },
