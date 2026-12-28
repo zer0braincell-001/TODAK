@@ -565,6 +565,39 @@ ikan("remora", 10, 4, (u, v, f, lit) => {
   add("panas", poly([10, 0, 16, 8, 17, 14, 13, 19, 6, 19, 2, 14, 3, 8, 7, 10], "r"), poly([10, 6, 14, 12, 12, 18, 7, 18, 5, 13, 8, 13], "Y"), poly([10, 12, 12, 15, 10, 18, 8, 16], "E"))
   sheet("ikon", N, { cols: 16, pad: 0 })
 }
+// --- ikon tombol versi portal, 18x18 --------------------------------------------
+{
+  const N = [], O = { w: 18, h: 18, outline: "k" }, add = (n, ...r) => { sprite("_t_" + n, O, ...r); N.push("_t_" + n) }
+  add("main", poly([4, 1, 16, 8.5, 4, 16], "w"), poly([4, 9, 15, 9, 4, 16], "s"))
+  add("harian", rect(2, 3, 14, 13, "w"), rect(2, 3, 14, 4, "r"), rect(2, 14, 14, 2, "s"), rect(4, 1, 2, 4, "n"), rect(12, 1, 2, 4, "n"), rect(4, 9, 2, 2, "s"), rect(8, 9, 2, 2, "s"), rect(12, 9, 2, 2, "s"), rect(4, 12, 2, 2, "s"), rect(8, 12, 2, 2, "Y"))
+  add("buku", rect(2, 2, 13, 14, "b"), rect(2, 2, 3, 14, "n"), rect(5, 13, 10, 2, "w"), rect(5, 15, 10, 1, "n"), circ(10, 7, 3, "y"), circ(10, 7, 1, "Y"))
+  add("cerita", rect(1, 2, 16, 10, "w"), rect(1, 11, 16, 1, "s"), poly([4, 12, 9, 12, 4, 17], "w"), rect(4, 5, 10, 1, "b"), rect(4, 8, 7, 1, "b"))
+  add("latihan", circ(8, 9, 7, "r"), circ(8, 9, 5, "w"), circ(8, 9, 3, "r"), circ(8, 9, 1, "w"), line(9, 8, 15, 2, "Y", 2), line(14, 1, 14, 3, "y"), line(14, 3, 16, 3, "y"))
+  add("peringkat", ring(4, 5, 3, "Y"), ring(13, 5, 3, "Y"), rect(4, 1, 10, 7, "y"), poly([4, 8, 14, 8, 11, 12, 7, 12], "y"), rect(5, 2, 2, 6, "E"), rect(12, 1, 2, 8, "Y"), rect(8, 11, 2, 3, "Y"), rect(5, 14, 8, 2, "e"))
+  add("ulang", `
+    ..................
+    ...........w......
+    ...........ww.....
+    .....wwwwwwwww....
+    ....wwwwwwwwwww...
+    ...www.....www....
+    ..www......ww.....
+    ..ww.......w......
+    ..ww..............
+    ..ww..........ss..
+    ..ww..........ss..
+    ..www........sss..
+    ...www......sss...
+    ....ssssssssss....
+    .....ssssssss.....
+    ..................`)
+  add("gir", (c) => { for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const dx = x - 8.5, dy = y - 8.5, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (r > 2.4 && r < (cos(a * 8) > 0.1 ? 8.2 : 6)) c.px(x, y, dy > 2.5 ? "s" : "w") } })
+  add("endless", (c) => { for (const [cx, k] of [[4.5, "c"], [12.5, "w"]]) for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const r = Math.hypot(x - cx, y - 8.5); if (r > 1.9 && r < 4.7) c.px(x, y, k) } for (let i = 0; i < 6; i++) c.rect(6 + i, 6 + i, 2, 1, "w") })
+  add("arus", circ(8, 7, 6, "w"), rect(5, 11, 8, 5, "w"), rect(4, 6, 3, 3, "k"), rect(10, 6, 3, 3, "k"), rect(8, 9, 1, 2, "k"), rect(6, 13, 1, 3, "s"), rect(8, 13, 1, 3, "s"), rect(10, 13, 1, 3, "s"))
+  add("iklan", rect(1, 3, 16, 12, "n"), rect(3, 5, 12, 8, "c"), poly([7, 6, 12, 9, 7, 12], "w"))
+  add("menu", poly([8.5, 1, 17, 9, 1, 9], "r"), rect(3, 9, 12, 7, "w"), rect(3, 14, 12, 2, "s"), rect(7, 10, 4, 6, "e"))
+  sheet("ikon_menu", N, { cols: 12, pad: 0 })
+}
 // huruf bawaan pxl untuk angka dan tulisan di arena
 sprite("huruf", { w: 4 * 44, h: 5 }, (c) => { [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-!x:./ "].forEach((ch, i) => ch !== " " && c.text(i * 4, 0, ch, "w")) })
 

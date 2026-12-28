@@ -46,7 +46,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 <body>
 <div id="stage">
 <canvas id="c" aria-label="Arena permainan"></canvas>
-<div class="sys"><button id="full" aria-label="Layar penuh" hidden></button><button id="mute" aria-label="Suara"></button><button id="pause" aria-label="Jeda" hidden></button></div>
+<div class="sys"><button id="aturM" aria-label="Pengaturan" hidden></button><button id="full" aria-label="Layar penuh" hidden></button><button id="mute" aria-label="Suara"></button><button id="pause" aria-label="Jeda" hidden></button></div>
 <button id="dash" tabindex="-1" hidden>Tusuk</button>
 
 <style>
@@ -70,13 +70,13 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 #menu .ver{left:8px;top:58px;font-size:14px;padding:5px 9px}
 @container stage (max-height:460px){#menu{padding-top:10px;padding-bottom:9px}#menu .go{min-height:48px;padding:6px 32px;font-size:22px}.rak{--m:min(48px,5.6cqw,11cqh);gap:2px 5px}#me{padding:6px 10px 6px 14px;gap:0 16px}.siapa b{font-size:19px}.siapa small{font-size:14px}}
 @container stage (max-width:700px){#logo{--w:min(56cqw,122cqh)}[data-portal] #logo{--w:min(62cqw,150cqh)}#menu .ver{display:none}.siapa{max-width:104px}.siapa b{font-size:16px}.siapa small{font-size:13px}#me{gap:0 10px;padding:6px 8px 6px 10px}.rak{gap:3px;--m:min(5.6cqw,34px)}}
-@container stage (max-height:460px){#menu .tag{display:none}#logo{--w:min(64cqw,128cqh)}[data-portal] #logo{--w:min(64cqw,150cqh)}#menu:has(.sisi) .ver{display:none}}
+@container stage (max-height:460px){#menu .tag{display:none}#logo{--w:min(64cqw,128cqh)}[data-portal] #logo{--w:min(64cqw,150cqh)}}
 </style>
 <section id="menu" class="lay">
   <div class="top"><div id="logo"><img src="sprites/logo.png" width="72" height="72" alt=""><img class="jd" src="sprites/judul_portal.png" width="271" height="58" alt="Swordfin"></div><p class="tag">Ikan paruh pedang lawan seisi laut</p></div>
-  <div class="row"><button class="go" id="start">Main</button><button class="go blue" id="harianM" hidden></button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button></div>
+  <div class="aksi"><div class="row"><button class="go" id="start">Main</button><button class="go blue" id="harianM" hidden></button></div><div class="row kecil"><button class="alt" id="bookO">Buku laut<em id="bookNew" hidden></em></button><button class="alt" id="taleO">Cerita</button><button class="alt" id="tutO">Latihan</button><button class="alt" id="papanM" hidden>Peringkat</button><button class="alt" id="awalM" hidden>Dari awal</button></div></div>
   <button id="me" aria-label="Kartu pemain dan lencana"></button>
-  <p id="galat" role="alert" hidden></p><div class="sisi kiri"><button class="alt" id="tutO">Latihan</button><button class="alt" id="taleO">Cerita</button><button class="alt" id="aturM" hidden>Pengaturan</button></div><div class="sisi kanan"><button class="alt" id="papanM" hidden>Peringkat</button><button class="alt" id="awalM" hidden>Dari awal</button></div><span class="ver"></span>
+  <p id="galat" role="alert" hidden></p><span class="ver"></span>
 </section>
 
 <style>
@@ -263,8 +263,6 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 </style>
 <style>
 .go:has(small){display:grid;justify-items:center;line-height:1.1;padding-inline:26px}.go small{font-weight:400;font-size:14px;line-height:1.2}
-.go.merah{background:#ff9aa6;box-shadow:0 6px 0 var(--coral),0 0 0 4px var(--ink),0 10px 0 4px var(--ink)}
-.sisi{position:absolute;top:8px;display:grid;gap:6px;justify-items:start}.sisi.kiri{left:8px}.sisi.kanan{right:8px;top:58px;justify-items:end}.sisi .alt{font-size:16px;padding:6px 14px;min-height:38px}#menu .sisi #tutO{position:static}#menu:has(.sisi) .ver{top:auto;bottom:8px}
 #atur{gap:clamp(8px,2.6cqh,18px)}#atur h2{font-size:clamp(22px,7cqh,38px);margin:0}#atur .daftar{display:grid;gap:clamp(4px,1.6cqh,8px);width:min(520px,100%)}#atur .daftar>div{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(16,32,63,.86);padding:4px 6px 4px 16px;text-align:left}#atur [hidden]{display:none!important}
 #atur .atr{display:flex;align-items:center;gap:6px}#atur .atr button{min-width:44px;min-height:40px;padding:4px 14px;font-size:17px;background:#25406f}#atur [data-n]{min-width:92px!important}#atur [aria-pressed=true]{background:var(--gold)!important;color:var(--ink)}#atur .atr button:disabled{opacity:.35}.ukur{display:flex;gap:4px;padding:0 6px}.ukur i{width:12px;height:22px;background:#46557b}.ukur .isi{background:var(--gold)}
 .kiri #dash{right:auto;left:26px}.kiri #toast{left:auto;right:14px}[data-portal] #stop .ver{display:none}
@@ -285,5 +283,43 @@ p{margin:0;max-width:46ch;text-wrap:balance}
   b = !h.hasAttribute("data-portal") ? "id" : b === "id" || b === "en" ? b : /^(id|ms)\b/i.test(navigator.language) ? "id" : "en"; h.lang = b;
   const s = document.createElement("script"); s.async = false; s.src = b === "en" ? "game.en.js" : "game.js"; document.body.append(s); }
 </script>
+<style>
+/* ---- tombol versi portal: tepi piksel bersudut takik, garis terang di atas, bibir gelap di bawah. Ikon dari sprites/ikon_menu.png (--i = nomor kolom) */
+[data-portal]{--px:3px;--garis:0 calc(var(--px)*-1) 0 var(--ink),0 var(--px) 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink),var(--px) 0 0 var(--ink)}
+[data-portal] :where(.go,.alt),[data-portal] .sys button{--c:#2c56a3;--t:#5b8bdb;--g:#1a3570;position:relative;display:inline-grid;grid-auto-flow:column;align-items:center;align-content:center;justify-content:center;gap:0 10px;margin:var(--px);background:var(--c);color:#fff;font-weight:700;line-height:1.05;box-shadow:inset 0 var(--px) 0 var(--t),inset 0 calc(var(--px)*-1.67) 0 var(--g),var(--garis),0 calc(var(--px)*2) 0 rgba(8,20,48,.45)}
+[data-portal] .go{--px:4px;--c:var(--gold);--t:#fff3b0;--g:var(--rust);color:var(--ink);padding:8px 28px 14px;min-height:60px}
+[data-portal] .go.blue{--c:#78bcff;--t:#cfe8ff;--g:#2f6fd6}[data-portal] .go.merah{--c:#ff8f9b;--t:#ffd3d8;--g:var(--coral)}
+[data-portal] .alt{padding:7px 16px 11px;min-height:44px;text-shadow:0 2px 0 var(--g)}
+[data-portal] :where(.go,.alt):hover,[data-portal] .sys button:hover{filter:brightness(1.09);background:var(--c)}
+[data-portal] :where(.go,.alt):active,[data-portal] .sys button:active{transform:translateY(var(--px));box-shadow:inset 0 var(--px) 0 var(--g),var(--garis)}
+[data-portal] .sys{gap:4px;top:5px;right:5px}[data-portal] .sys button{width:44px;height:44px;padding-bottom:4px}
+[data-portal] .go small{display:block;font-weight:600;font-size:15px;line-height:1.1;margin-top:3px;opacity:.85}[data-portal] .go:has(small){grid-auto-flow:row;grid-template-columns:auto auto}[data-portal] .go:has(small)::before{grid-row:1/span 2}[data-portal] #papanI{grid-template-columns:auto!important}
+[data-i]::before,#start::before,#harianM::before,#bookO::before,#taleO::before,#tutO::before,#papanM::before,#papanE::before,#awalM::before,#awal::before,#tCp::before,#tBebas::before,#tAwal::before,#tArus::before,#lanjut::before,#again::before,#resume::before,#quit::before,#other::before,#aturM::before,#aturS::before{content:"";flex:none;width:calc(20px*var(--z,1.5));height:calc(20px*var(--z,1.5));background:url(sprites/ikon_menu.png) calc(var(--i,0)*100%/11) 0/1200% 100%;image-rendering:pixelated}
+html:not([data-portal]) :is(button)::before{display:none!important}
+.go{--z:2}#harianM{--i:1}#bookO{--i:2}#taleO{--i:3}#tutO{--i:4}#papanM,#papanE{--i:5}#awalM,#awal,#tAwal,#again{--i:6}#aturM,#aturS{--i:7}#tBebas{--i:8}#tArus{--i:9}#lanjut{--i:10}#quit,#other{--i:11}
+/* halaman awal */
+#menu .aksi{display:grid;gap:14px;justify-items:center}#menu .aksi .row{gap:12px 14px}#menu .kecil{gap:8px 8px!important}#start{min-width:210px;font-size:28px}#harianM{min-width:210px}#menu .go>*,#tujuan .go>*{text-align:left}
+#menu #tutO{position:relative;left:auto;top:auto;font-size:inherit;padding:7px 16px 11px}#bookO em{position:absolute;top:-12px;right:-10px;background:var(--coral);color:#fff;font-style:normal;font-size:14px;line-height:1;padding:5px 8px;text-shadow:none;z-index:1}
+[data-portal] #me{box-shadow:inset 0 3px 0 #2b4c8c,0 -3px 0 var(--gold),0 3px 0 var(--gold),-3px 0 0 var(--gold),3px 0 0 var(--gold),0 6px 0 rgba(8,20,48,.45)}
+/* kotak isi: pengaturan, peringkat */
+[data-portal] #atur .daftar,[data-portal] #papanL{background:var(--ink);box-shadow:inset 0 4px 0 #2b4c8c,0 -4px 0 var(--gold),0 4px 0 var(--gold),-4px 0 0 var(--gold),4px 0 0 var(--gold),0 9px 0 rgba(8,20,48,.45)}
+[data-portal] #atur .daftar{gap:0;width:min(560px,100%);padding:10px 8px 8px}#atur .daftar>div{background:none!important;padding:7px 8px 7px 16px!important;border-top:3px solid #1d3364}#atur .daftar>div:first-child{border-top:0}
+#atur .atr{gap:4px!important}[data-portal] #atur .atr button{background:var(--c);min-height:38px;height:38px;padding:2px 12px 7px;font-size:17px}[data-portal] #atur [data-k] button{width:42px;min-width:42px;font-size:24px;padding:0 0 5px}
+[data-portal] #atur [data-n],[data-portal] #papan [data-p]{--c:#1d3364;--t:#152850;--g:#152850;color:#9fb6dd;text-shadow:none}[data-portal] :is(#atur,#papan) [aria-pressed=true]{--c:var(--gold);--t:#fff3b0;--g:var(--rust);background:var(--c)!important;color:var(--ink)!important}
+.ukur{gap:3px!important;padding:0 8px!important}.ukur i{width:14px!important;background:#1d3364!important}.ukur .isi{background:var(--gold)!important;box-shadow:inset 0 3px 0 #fff3b0,inset 0 -4px 0 var(--rust)}
+/* pilih titik mulai: kartu sama lebar */
+[data-portal] #tujuan .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;width:min(860px,100%)}[data-portal] #tujuan .row .go{grid-template-columns:auto;justify-items:center;gap:6px;padding:14px 10px 18px;min-height:132px;font-size:22px;--z:2.4}#tujuan .go>*{text-align:center!important}#tujuan .go::before{grid-row:auto!important}[data-portal] #tujuan .row .go{align-content:start}[data-portal] #tujuan .go small{text-wrap:balance}
+#papanL li{background:none!important;margin:0!important;border-top:2px solid #1d3364}#papanL li:first-child{border-top:0}#papanL .aku{background:var(--gold)!important}
+#stage:has(#papan:not([hidden])) .sys{display:none}#menu .ver{top:8px}
+#end .row,#stop .row{gap:12px 14px;align-items:center}
+@container stage (min-height:600px) and (min-width:1000px){[data-portal] .go{min-height:74px;padding:10px 32px 17px;font-size:27px;--z:2.2}[data-portal] .go small{font-size:17px}[data-portal] .alt{font-size:20px;min-height:52px;padding:9px 18px 14px;--z:1.7}#start{min-width:260px;font-size:32px}#harianM{min-width:260px}#menu .aksi{gap:18px}#menu #tutO{font-size:20px;padding:9px 18px 14px}[data-portal] #atur .daftar{width:640px;font-size:20px}[data-portal] #atur .atr button{height:44px;font-size:19px}[data-portal] #atur [data-k] button{width:48px}[data-portal] #tujuan .row .go{min-height:160px}}
+@container stage (max-height:460px){[data-portal] .go{--px:3px;min-height:50px;padding:5px 20px 10px;font-size:21px;--z:1.6}[data-portal] .go small{font-size:14px;margin-top:0}[data-portal] .alt{min-height:40px;font-size:16px;padding:4px 12px 9px;--z:1.2;gap:7px}#menu #tutO{padding:4px 12px 9px;font-size:16px}
+#start{min-width:170px;font-size:24px!important}#harianM{min-width:170px}#menu .aksi{gap:7px}[data-portal] #tujuan .row .go{min-height:112px;padding:9px 8px 14px;font-size:19px;--z:2}[data-portal] .sys button{width:42px;height:42px}
+[data-portal] #logo{--w:min(56cqw,140cqh)!important}#menu .ver{display:none}[data-portal] #atur .daftar{padding:7px 6px 5px;width:min(490px,100%)}#atur .daftar>div{padding:3px 4px 3px 12px!important}[data-portal] #atur .atr button{height:min(34px,10.5cqh);min-height:0}[data-portal] #atur #aturX{padding:3px 22px 8px;min-height:40px}}
+@container stage (min-height:460.1px) and (max-height:600px){#menu{padding-top:12px;padding-bottom:12px}#menu .tag{display:none}[data-portal] #logo{--w:min(62cqw,125cqh)}#menu .aksi{gap:10px}}
+@container stage (max-width:900px){[data-portal] #tujuan h2{font-size:min(4.6cqw,9cqh)}}
+@container stage (max-width:700px){[data-portal] #logo{--w:44cqw!important}.rak{--m:5.1cqw!important}[data-portal] .alt{font-size:14px;padding-inline:8px}#menu .kecil .alt,#menu #tutO{font-size:14px;padding-inline:8px;min-height:36px}#menu .kecil .alt::before{display:none}#menu .kecil{gap:4px!important;flex-wrap:nowrap}[data-portal] .sys button{width:38px;height:38px}#start,#harianM{min-width:150px!important}[data-portal] .go{padding-inline:14px;font-size:19px}#end .row,#stop .row{gap:8px}
+#atur{padding:6px;gap:7px}#atur h2{font-size:19px!important}[data-portal] #atur .daftar{width:390px;font-size:16px;padding:5px}[data-portal] #atur .atr button{height:min(30px,9.6cqh);font-size:15px}#atur [data-n]{min-width:78px!important}[data-portal] #atur #aturX{min-height:34px;padding:2px 20px 7px;font-size:17px}[data-portal] #tujuan .row{gap:9px}[data-portal] #tujuan .row .go{font-size:16.5px;padding-inline:4px}}
+</style>
 </body>
 </html>

@@ -65,3 +65,5 @@ Pemilik menilai tingkat kesulitannya sudah pas, lalu minta sisa usulan dibuat pl
 Bot yang sama (telat 0,15 detik, sekali main tanpa titik simpan, 45 detik uji per cara): tanpa arus paling sering sampai gelombang 20, arus 1 gelombang 9-20, arus 5 gelombang 2-12. Selam harian 9-24 dengan beberapa yang jauh lebih dalam. Untuk manusia belum diuji.
 
 Pemilik bertanya apakah perlu pengaturan. Dibuat kecil: musik, efek suara, guncangan layar, letak tombol Tusuk di HP, bahasa.
+
+Pemilik menilai semua tombol baru jelek. Dibuat ulang: tepi piksel dengan ikon, satu gaya di semua layar, tombol kecil di pojok dipindah ke baris di bawah tombol utama, pengaturan jadi ikon gir.

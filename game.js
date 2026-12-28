@@ -865,7 +865,7 @@ function gameOver(win) {
 }
 function show(id) {
   for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale", "tujuan", "papan", "atur"]) $(s).hidden = s !== id;
-  $("tut").hidden = !!id || !(G.tut || G.hint) || G.tut?.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
+  $("tut").hidden = !!id || !(G.tut || G.hint) || G.tut?.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; $("aturM").hidden = !PORTAL || id !== "menu"; if (!id) document.activeElement?.blur?.();
 }
 
 function pause() { if (G.mode !== "play") return; G.mode = "stop"; IN.joy = null; for (const k in keys) keys[k] = 0; $("have").innerHTML = UPK.filter(lvl).map((k) => `<li>${icon(k)}<span>${UPS[k][0]}${UPS[k][3] ? "" : " " + lvl(k)}</span></li>`).join(""); show("stop"); $("resume").focus({ preventScroll: true }); }
@@ -1422,7 +1422,7 @@ if (PORTAL) {
     const k = b.dataset.k; AT[k] = clamp(AT[k] + (i ? 1 : -1), 0, 5); simpan(); if (AU[k]) AU[k].gain.value = keras(AT[k]); if (AU.mute && i) toggleMute(); if (k === "sfx") SFX.pearl(); gambar();
   };
   for (const b of document.querySelectorAll("#atur [data-n]")) b.onclick = () => { const [k, v] = b.dataset.n.split(":"); if (k === "bahasa") { if (v === (en ? "en" : "id")) return; try { localStorage.setItem("todak.bahasa", v); } catch {} return location.reload(); } AT[k] = +v; simpan(); gambar(); };
-  $("aturM").hidden = $("aturS").hidden = false; $("aturM").onclick = buka("menu"); $("aturS").onclick = buka("stop"); $("aturX").onclick = () => { show(asal); $(asal === "stop" ? "resume" : "aturM").focus({ preventScroll: true }); }; gambar();
+  $("aturS").hidden = false; $("aturM").onclick = buka("menu"); $("aturS").onclick = buka("stop"); $("aturX").onclick = () => { show(asal); $(asal === "stop" ? "resume" : "aturM").focus({ preventScroll: true }); }; gambar();
 }
 if (PORTAL) {
   let asal = "menu"; const buka = (dari) => () => { audio(); asal = dari; bukaPapan(dari === "end" ? (G.harian ? "harian" : "endless") : papanKe); };
@@ -1605,7 +1605,7 @@ function hud(ox, oy) {
   text(G.score, 5, 41, 2); cell(IMG.benda, 16, 0, 0, 10, 62); text(G.pearls % PEARLS + "/" + PEARLS, 19, 58, 2, "huruf");
   const right = VW - 4, by = Math.ceil(58 / Z); text("GEL " + G.wave, right, by, 2, "huruf", 1); text(depthOf(G.wave) + " M", right, by + 15, 2, "huruf", 1); if (mod() !== "tenang") text(MODS[mod()][0], right, by + 30, 2, "huruf_gold", 1); if (G.arus) text("ARUS " + G.arus, right, by + (mod() !== "tenang" ? 45 : 30), 2, "huruf_red", 1);
   if (G.boss) { const w = min(170, VW - 40), x = round((VW - w) / 2), y = VH - 16 - (touchUI && VW < VH ? 60 : 0); g.fillStyle = "#10203f"; g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = "#46557b"; g.fillRect(x, y, w, 6); g.fillStyle = "#e0364c"; g.fillRect(x, y, round(w * G.boss.hp / G.boss.max), 6); g.fillStyle = "#ff8458"; g.fillRect(x, y, round(w * G.boss.hp / G.boss.max), 2); }
-  if (G.banner) { const t = G.banner.t, s = VW < 230 ? 3 : 4, slide = max(0, (t - 1.75) * 4) ** 2 * VW; text(G.banner.s, VW / 2 + slide, VH * 0.27, G.banner.s.length * 4 * s > VW - 10 ? s - 1 : s, "huruf_gold", 0.5); }
+  if (G.banner && !(PORTAL && G.mode === "stop")) { const t = G.banner.t, s = VW < 230 ? 3 : 4, slide = max(0, (t - 1.75) * 4) ** 2 * VW; text(G.banner.s, VW / 2 + slide, VH * 0.27, G.banner.s.length * 4 * s > VW - 10 ? s - 1 : s, "huruf_gold", 0.5); }
   if (IN.joy && G.mode === "play") { const j = IN.joy; const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(round(x), round(y), r, 0, TAU); g.fill(); }; g.globalAlpha = 0.45; dot(j.x / Z, j.y / Z, 46 / Z, "#10203f"); g.globalAlpha = 0.9; dot((j.x + j.dx) / Z, (j.y + j.dy) / Z, 20 / Z, "#e4f8d8"); g.globalAlpha = 1; }
 }
 
