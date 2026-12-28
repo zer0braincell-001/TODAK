@@ -73,3 +73,5 @@ Pemilik: panah penunjuk jantung di fase diam-diam kadang tertutup. Panahnya dipi
 Pemilik: crosshair di cover tidak relevan, lalu minta cover seperti pertarungan yang di-pause. Cover dibuat ulang jadi duel todak dan cumi raksasa.
 
 Pemilik minta suara lebih bagus dan ada lagu tema saat bertarung. Dibuat lagu tema dan melodi bos, efek suara diberi bobot. Hanya diukur volume dan frekuensinya, belum didengar pembuatnya.
+
+Pemilik: cover duel terlihat seperti buatan AI karena kebanyakan efek. Dibuat simpel: ikan, cumi, judul, laut polos. Tanpa ledakan, garis kecepatan, dan percikan.
