@@ -83,7 +83,7 @@ Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`)
 - `G.selam` berjalan di atas `G.tide`, jadi aturan tanpa ujung ikut berlaku. `tideBaru(n)` menggantikan `n % 5 === 1`.
 - `startHint` / `hinter` / `endHint`: petunjuk sambil main di gelombang 1, memakai panel latihan yang sama.
 - `IKLAN`: satu-satunya tempat iklan. `ada()` menentukan tombolnya muncul atau tidak; sekarang salah, kecuali alamatnya dibuka dengan `?iklan` (kartu contoh). Nanti `ada` dan `tonton(selesai)` diganti panggilan SDK.
-- Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`). Rekor Endless tide tidak disentuh.
+- Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`, `best`). `deep`, `wave`, `score` milik selam terdalam; `best` skor tertinggi dari mode apa pun, dicatat `catatSkor()` saat kalah, tamat, atau kembali ke menu. Rekor Endless tide tidak disentuh.
 - `audio()` menunggu sentuhan pertama, karena permainan mulai tanpa sentuhan.
 - Titik simpan: `TITIK` (gelombang 3, 7, 9, 11, 14, 17, 20) dan `simpanTitik`. Disimpan di `todak.selam.cp` lengkap dengan talent, mutiara, dan skor; `dariTitik()` memulainya lagi dengan hati penuh. Titik yang lebih dalam tidak tertimpa oleh permainan baru dari awal.
 - Tamat: gelombang 20 (`TAMAT`) Leviathan. `tamat()` menghapus `cp` dan menyimpan `todak.selam.bebas`, yaitu awal endless di gelombang 21 dengan talent saat menang. Endless tanpa titik simpan supaya rekor tetap berarti. Setelah pernah tamat, tombol Main membuka `#tujuan`.

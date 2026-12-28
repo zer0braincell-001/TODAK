@@ -79,3 +79,5 @@ Pemilik: cover duel terlihat seperti buatan AI karena kebanyakan efek. Dibuat si
 Pemilik: latar cover jangan sepolos itu. Latarnya memakai laut Terumbu asli dari `arena_siang.png`.
 
 Pemilik: efek dash jadi aneh. Yang berubah hanya suaranya, jadi desis aslinya dikembalikan.
+
+Pemilik: tidak ada skor terbaik. Yang tercatat dan tampil hanya kedalaman, dan "Rekor skor" di kartu pemain selalu 0 di versi portal. Sekarang skor terbaik tampil di layar kalah, halaman awal, dan kartu pemain.
