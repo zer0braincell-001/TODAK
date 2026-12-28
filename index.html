@@ -73,7 +73,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 </style>
 <section id="menu" class="lay">
   <div class="top"><div id="logo"><img src="sprites/logo.png" width="72" height="72" alt=""><img src="sprites/judul.png" width="172" height="58" alt="Todak"></div><p class="tag">Ikan paruh pedang lawan seisi laut</p></div>
-  <div class="row"><button class="go" id="start">Main</button><button class="go blue" id="taleO">Cerita</button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button></div>
+  <div class="row"><button class="go" id="start">Main</button><button class="alt" id="awalM" hidden>Dari awal</button><button class="go blue" id="taleO">Cerita</button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button></div>
   <button id="me" aria-label="Kartu pemain dan lencana"></button>
   <p id="galat" role="alert" hidden></p><button class="alt" id="tutO">Latihan</button><span class="ver"></span>
 </section>
@@ -120,7 +120,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 </style>
 <section id="pick" class="lay veil" hidden><h2 id="pickT">Pilih satu</h2><p id="pickP"></p><div id="cards"></div></section>
 <section id="stop" class="lay veil" hidden><h2>Jeda</h2><ul id="have"></ul><div class="row"><button class="go" id="resume">Lanjut</button><button class="alt" id="quit">Kembali ke menu</button></div><span class="ver"></span></section>
-<section id="end" class="lay veil" hidden><h2 id="endT"></h2><p id="endP"></p><ul id="endL"></ul><div class="row"><button class="go" id="again">Main lagi</button><button class="go blue" id="lanjut" hidden>Lanjut dari sini<small>Tonton iklan, sekali saja</small></button><button class="alt" id="other">Ganti kedalaman</button><button class="alt" id="cont" hidden>Lanjut ke Endless tide</button></div></section>
+<section id="end" class="lay veil" hidden><h2 id="endT"></h2><p id="endP"></p><ul id="endL"></ul><div class="row"><button class="go" id="again">Main lagi</button><button class="go blue" id="lanjut" hidden>Lanjut dari sini<small>Tonton iklan, sekali saja</small></button><button class="alt" id="awal" hidden>Dari awal</button><button class="alt" id="other">Ganti kedalaman</button><button class="alt" id="cont" hidden>Lanjut ke Endless tide</button></div></section>
 
 <style>
 #toast{position:absolute;left:16px;bottom:64px;z-index:2;width:310px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;align-items:center;background:var(--ink);padding:8px 14px 8px 10px;pointer-events:none}
@@ -261,7 +261,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 @keyframes kedip{0%{opacity:1}100%{opacity:.45}}@media (prefers-reduced-motion:reduce){#mulai b,#mulai img{animation:none!important}}
 </style>
 <style>
-#lanjut{display:grid;justify-items:center;line-height:1.1}#lanjut small{font-weight:400;font-size:14px;line-height:1.2}
+.go:has(small){display:grid;justify-items:center;line-height:1.1;padding-inline:26px}.go small{font-weight:400;font-size:14px;line-height:1.2}
 #iklan{position:absolute;inset:0;z-index:12;background:#061222;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center}#iklan b{font-size:28px;color:var(--gold)}#iklan i{font-style:normal;font-size:54px;line-height:1}
 </style>
 <section id="iklan" role="status" hidden><b>Tempat iklan</b><p>Nanti iklan dari portal diputar di sini.</p><i id="iklanN">3</i></section>

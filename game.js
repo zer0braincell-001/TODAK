@@ -213,8 +213,12 @@ let ZB = { open: 0, seen: 0 }, TB = { wave: 0, score: 0 }; try { ZB = { ...ZB, .
 const saveZ = () => { try { localStorage.setItem("todak.zona", JSON.stringify(ZB)); localStorage.setItem("todak.tide", JSON.stringify(TB)); } catch {} };
 function openZone(z) { if (z > ZB.open) { ZB.open = z; G.newZone = z; saveZ(); } }
 // rekor mode Selam: n = berapa kali main
-let SB = { n: 0, deep: 0, wave: 0, score: 0 }; if (PORTAL) try { SB = { ...SB, ...JSON.parse(localStorage.getItem("todak.selam")) }; } catch {}
+let SB = { n: 0, deep: 0, wave: 0, score: 0, cp: null }; if (PORTAL) try { SB = { ...SB, ...JSON.parse(localStorage.getItem("todak.selam")) }; } catch {}
 const saveS = () => { try { localStorage.setItem("todak.selam", JSON.stringify(SB)); } catch {} };
+// Titik simpan: awal tiap zona, terakhir di awal bagian tanpa ujung (sesudah itu tidak ada lagi supaya rekor tetap berarti). Talent, mutiara, dan skor saat itu ikut tersimpan, hati selalu penuh.
+const TITIK = [3, 7, 9, SELAM_N + 1];
+function simpanTitik(n) { if (!TITIK.includes(n) || n < (SB.cp?.wave || 0)) return; const baru = n > (SB.cp?.wave || 0); SB.cp = { ...G.save, hp: P.maxHp, lanjut: 0 }; saveS(); if (baru) pop("TERSIMPAN", P.x, P.y + 52, "huruf_gold", 2); }
+const namaTitik = () => { const n = SB.cp.wave, d = (SELAM[n - 1]?.[1] || SELAM[SELAM_N - 1][1] + 450).toLocaleString("id-ID") + " m"; return n > SELAM_N ? "dari " + d : `dari ${["Terumbu", "Laut Senja", "Tengah Malam", "Palung"][floor((SELAM[n - 1][0] - 1) / 5)]}, ${d}`; };
 const lvl = (k) => G.ups[k] || 0;
 function resetPlayer() { Object.assign(P, { x: AW / 2, y: AH / 2, vx: 0, vy: 0, a: 0, r: 8, hp: 4, maxHp: 4, ch: 2, re: 0, dash: 0, da: 0, inv: 0, grace: 0, shield: 0, freeT: 0, freeN: 0, dimT: 0, lite: 1, flare: 0, slow: 0, pals: [], guardT: 0, hit: new Set(), swim: 0, dead: 0 }); }
 resetPlayer();
@@ -263,6 +267,7 @@ function startWave(n) {
   G.ph = null; G.alarm = false; G.hearts = []; if (PALUNG(n)) startPalung(n);
   G.banner = { s: eff(n) === 20 ? "LEVIATHAN TIDUR" : tideBaru(n) && n > 1 ? MODS[mod()][0].toUpperCase() : G.ph ? "SSST, PELAN" : BOSS[G.queue[0]] || "GELOMBANG " + n, t: 2 }; SFX.wave();
   P.ch = maxCh(); G.save = { selam: G.selam, lanjut: G.lanjut || 0, wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
+  if (G.selam && !DEMO) simpanTitik(n);
 }
 function newGame(from, tide, selam) {
   if (selam) tide = true; audio(); resetPlayer(); Object.assign(G, { selam: !!(from ? from.selam : selam), lanjut: from?.lanjut || 0, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
@@ -814,7 +819,7 @@ function gameOver(win) {
   else { const rec = G.score > G.best; if (rec) { G.best = G.score; try { localStorage.setItem("todak.best", G.best); } catch {} } line = `Skor ${id(G.score)} di gelombang ${G.wave}, kedalaman ${id(depthOf(G.wave))} meter. ` + (rec ? "Rekor baru!" : `Rekor ${id(G.best)}.`); }
   if (win && G.newZone) { line += " Endless tide sekarang terbuka."; G.newZone = 0; }
   $("endT").textContent = win ? "Leviathan tumbang!" : MAIN.nama ? MAIN.nama + " tumbang" : "Kamu tumbang"; $("endP").textContent = line; $("endL").innerHTML = (G.medals || []).slice(0, 8).map((k) => `<li>${medal(k)}<span>${LEN[k][0]}</span></li>`).join(""); G.medals = []; MEDALQ.length = 0; medalT = 0;
-  $("cont").hidden = !win; if (PORTAL) { $("lanjut").hidden = !G.mati || G.lanjut > 0; $("again").textContent = G.selam ? "Selam lagi" : "Main lagi"; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
+  $("cont").hidden = !win; if (PORTAL) { const cp = G.selam && SB.cp; $("lanjut").hidden = !G.mati || G.lanjut > 0 || (cp && G.mati.wave <= cp.wave); $("lanjut").firstChild.data = cp ? "Ulangi di sini" : "Lanjut dari sini"; $("again").innerHTML = cp ? `Lanjut<small>${namaTitik()}</small>` : G.selam ? "Selam lagi" : "Main lagi"; $("awal").hidden = !cp; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
 }
 function show(id) {
   for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale"]) $(s).hidden = s !== id;
@@ -826,7 +831,7 @@ function resume() { G.mode = "play"; show(null); }
 function menu() {
   G.mode = "menu"; G.save = null; G.tut = null; G.hint = null; G.selam = false; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n; return; } // cerita terbuka setelah sekali main
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n && !SB.cp; $("start").innerHTML = SB.cp ? `Lanjut<small>${namaTitik()}</small>` : "Main"; $("awalM").hidden = !SB.cp; return; } // cerita terbuka setelah sekali main
    if (!OPEN) opening(); else if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
@@ -1312,22 +1317,24 @@ const drawMute = () => { $("mute").innerHTML = SPK + (AU.mute ? OFF : ON); $("mu
 function toggleMute() { AU.mute = !AU.mute; if (AU.out) AU.out.gain.value = AU.mute ? 0 : 0.5; try { localStorage.setItem("todak.mute", AU.mute ? "1" : "0"); } catch {} drawMute(); }
 $("pause").innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
 // sentuhan pertama menyalakan suara, bukan mematikannya
-$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); autoFull(); if (PORTAL) return selam(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (PORTAL) return tell("awal", () => { menu(); zones(); }); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
+$("mute").onclick = () => { audio(); if (AU.fresh) AU.fresh = false; else toggleMute(); $("mute").blur(); }; $("pause").onclick = pause; $("resume").onclick = resume; $("quit").onclick = menu; $("start").onclick = () => { audio(); autoFull(); if (PORTAL) return SB.cp ? dariTitik() : selam(); tell("awal", () => { menu(); zones(); }); }; $("taleO").onclick = () => { audio(); if (PORTAL) return tell("awal", () => { menu(); zones(); }); if (BUKA_CERITA || CHAPTERS.some((c) => c !== "awal" && SEEN[c])) { openBook(); at = leaves.indexOf("#2"); settle(); } else tell("awal", menu, true); }; $("zonesX").onclick = () => show("menu");
 const ZNAME = ["Terumbu", "Laut Senja", "Tengah Malam", "Palung", "Endless tide"], LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V3h1V2h1V1h2v1h1v1h1v2h1v6H2V5zM5 3v2h2V3zM5 7v2h2V7z" fill-rule="evenodd"/></svg>';
 function zones() {
   for (const b of document.querySelectorAll("#zones [data-z]")) { const z = +b.dataset.z, open = z <= ZB.open; b.disabled = !open; b.querySelector(".lock").innerHTML = open ? "" : LOCK; b.querySelector(".info").textContent = open ? b.dataset.info : `Tamatkan ${ZNAME[z - 1]} dulu`; b.querySelector("em").hidden = !(open && z > ZB.seen); }
   $("tideBest").textContent = ZB.open > 3 && TB.wave ? `Rekor: gelombang ${TB.wave}` : ""; show("zones");
 }
 function depart(z) { if (z > ZB.open) return; autoFull(); G.from = z; if (z > ZB.seen) { ZB.seen = z; saveZ(); } tell("awal", () => (z === 4 ? newGame(null, true) : z ? tell(BAB[z], () => skip(z)) : newGame())); }
-for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => { if (!G.selam) return depart(G.from || 0); if (performance.now() - G.endAt > 500) selam(); }; $("other").onclick = () => { const s = G.selam; menu(); if (!s) zones(); };
+for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => { if (!G.selam) return depart(G.from || 0); if (performance.now() - G.endAt > 500) SB.cp ? dariTitik() : selam(); }; $("other").onclick = () => { const s = G.selam; menu(); if (!s) zones(); };
 
 $("cont").onclick = () => { G.tide = true; G.from = 4; G.tides = [0, 1, 2, 3].map((z) => ({ z, mod: "tenang", a: 0 })); ZB.seen = 4; saveZ(); offer(); };
 // ---- versi portal: mulai Selam, dan lanjut sekali setelah menonton iklan
 function selam() { autoFull(); G.from = 0; newGame(null, true, true); }
+function dariTitik() { autoFull(); newGame({ ...SB.cp, ups: { ...SB.cp.ups }, tides: SB.cp.tides.map((t) => ({ ...t })) }); }
 // Tempat iklan. Untuk sekarang hanya kartu contoh tiga detik; nanti isi `tonton` diganti panggilan SDK portal, sisanya tidak berubah.
 const IKLAN = { tonton(selesai) { const el = $("iklan"); let n = 3; el.hidden = false; const tik = () => { if (!n) { el.hidden = true; return selesai(); } $("iklanN").textContent = n--; setTimeout(tik, 1000); }; tik(); } };
 if (PORTAL) {
   $("lanjut").onclick = () => { const S = G.mati; if (!S || G.lanjut || !$("iklan").hidden || performance.now() - G.endAt < 500) return; audio(); IKLAN.tonton(() => { if (G.mode === "end" && G.mati === S) newGame({ ...S, hp: S.maxHp, score: G.score, lanjut: 1 }); }); };
+  $("awal").onclick = () => { if (performance.now() - G.endAt > 500) { audio(); selam(); } }; $("awalM").onclick = () => { audio(); selam(); };
   if (HP && TOPWIN) addEventListener("pointerup", () => autoFull(), { once: true, capture: true });
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); addEventListener("blur", () => { for (const k in keys) keys[k] = 0; });
@@ -1517,8 +1524,8 @@ function frame(now) {
   if (G.mode === "dive") { const was = G.dv; G.dv += dt; if (was < 1.5 && G.dv >= 1.5) { setStage(stageOf(G.next)); P.x = CAM.x = AW / 2; P.y = CAM.y = AH / 2 + 60; for (const p of P.pals) { p.x = P.x; p.y = P.y; } } if (G.dv > 3.7) { show(null); startWave(G.next); } else drawDive(); } 
   if (G.mode === "play" && !DEMO) MAIN.dt += dt; medals(dt); toasts(dt); if (G.mode === "book") { if (DEMO) demoFrame(dt); liveArt(); } else if (G.mode === "story") { if (TALE.ch) drawTale(dt); } else if (G.mode !== "dive") draw(); music();
 }
-function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } else if (PORTAL && !SB.n) selam(); requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
+function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } else if (PORTAL && !SB.n && !SB.cp) selam(); requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-window.TODAK = { selam, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
+window.TODAK = { selam, dariTitik, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
 }

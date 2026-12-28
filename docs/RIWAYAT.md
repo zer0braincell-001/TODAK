@@ -55,3 +55,5 @@ Diukur dengan bot yang reaksinya telat 0,3 detik, 40 permainan dipercepat per ve
 | Lama main, nilai tengah | 80-90 detik | 94-106 detik |
 
 Tumbangnya sekarang tersebar di gelombang 3 sampai 11. Lamanya belum banyak bertambah. Rasa main, HP asli, dan suara belum diuji.
+
+Pemilik minta titik simpan supaya mati di tengah tidak mengulang dari nol. Bot sampai ke Palung (gelombang 9) dalam nilai tengah sekitar 5 menit, tanpa titik simpan sekitar 10 menit (12 percobaan per cara, termasuk semua kematian).
