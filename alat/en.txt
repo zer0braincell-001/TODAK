@@ -15,6 +15,21 @@ Latihan => Training
 Cerita => Story
 ! English
 ! Indonesia
+Pengaturan => Settings
+Musik => Music
+Efek suara => Sound effects
+Kecilkan musik => Turn music down
+Keraskan musik => Turn music up
+Kecilkan efek suara => Turn sound effects down
+Keraskan efek suara => Turn sound effects up
+Guncangan layar => Screen shake
+Nyala => On
+Mati => Off
+Tombol Tusuk => Stab button
+Kiri => Left
+Kanan => Right
+Bahasa => Language
+Selesai => Done
 Peringkat => Ranking
 Dari awal => From start
 Kembali => Back

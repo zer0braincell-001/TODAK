@@ -122,9 +122,12 @@ function contain(o, m, rocks = true) {
 // ---------------------------------------------------------------- suara
 const AU = { ctx: null, mute: false, out: null, next: 0, step: 0 };
 try { AU.mute = localStorage.getItem("todak.mute") === "1"; } catch {}
+// Pengaturan (versi portal): keras musik dan efek 0-5, guncangan layar, letak tombol Tusuk di HP. Versi utama selalu memakai nilai awal ini.
+let AT = { mus: 5, sfx: 5, goyang: 1, kiri: 0 }; if (PORTAL) try { AT = { ...AT, ...JSON.parse(localStorage.getItem("todak.atur")) }; } catch {}
+const keras = (n) => (n / 5) ** 1.6;
 function audio() {
   if (PORTAL && navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // permainan mulai sendiri; bunyi menunggu sentuhan pertama supaya tidak menumpuk
-  if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
+  if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; for (const k of ["mus", "sfx"]) { AU[k] = AU.ctx.createGain(); AU[k].gain.value = keras(AT[k]); AU[k].connect(AU.out); } AU.ke = AU.sfx; const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
   if (AU.ctx.state !== "running") AU.ctx.resume().catch(() => {});
 }
 // Browser menahan suara sampai pemain menyentuh layar, dan Safari di iPhone baru mengizinkannya saat jari diangkat.
@@ -134,7 +137,7 @@ function tone(f0, f1, dur, type = "square", vol = 0.2, at = 0) {
   const c = AU.ctx; if (!c || AU.mute || AU.hush) return; const t = c.currentTime + at, o = c.createOscillator(), a = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(max(20, f1), t + dur);
   a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(vol, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(a).connect(AU.out); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(a).connect(AU.ke); o.start(t); o.stop(t + dur + 0.02);
 }
 let noiseBuf;
 function hiss(dur, f0, f1, vol = 0.25) {
@@ -142,7 +145,7 @@ function hiss(dur, f0, f1, vol = 0.25) {
   if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
   const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain();
   s.buffer = noiseBuf; f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(a).connect(AU.out); s.start(t, random() * 0.5); s.stop(t + dur);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(a).connect(AU.ke); s.start(t, random() * 0.5); s.stop(t + dur);
 }
 const SFX = {
   dash: () => hiss(0.2, 500, 2400, 0.5),
@@ -175,7 +178,7 @@ const semi = (f, n) => f * 2 ** (n / 12);
 // dengung: dua gergaji sumbang lewat filter rendah, masuk pelan
 function drone(f, dur, vol, at, cut = 420, spread = 1.059, type = "sawtooth") {
   const c = AU.ctx; if (!c || AU.mute || AU.hush) return; const t = c.currentTime + at, a = c.createGain(), l = c.createBiquadFilter(); l.type = "lowpass"; l.Q.value = 3; l.frequency.setValueAtTime(cut * 0.5, t); l.frequency.linearRampToValueAtTime(cut, t + dur * 0.6); l.frequency.linearRampToValueAtTime(cut * 0.4, t + dur);
-  a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(vol, t + min(0.5, dur * 0.3)); a.gain.linearRampToValueAtTime(0.0001, t + dur); l.connect(a).connect(AU.out);
+  a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(vol, t + min(0.5, dur * 0.3)); a.gain.linearRampToValueAtTime(0.0001, t + dur); l.connect(a).connect(AU.ke);
   for (const x of [f, f * 1.006, f * spread]) { const o = c.createOscillator(); o.type = type; o.frequency.value = x; o.connect(l); o.start(t); o.stop(t + dur + 0.05); }
 }
 // lonceng tenggelam: nada tambahan yang tidak harmonis
@@ -211,11 +214,11 @@ const PLOT = {
 };
 function trackNow() { if (G.mode === "story" && TALE.ch) return "c:" + panel().mu; if (G.ph === "diam" || G.ph === "pulang") return "sunyi"; if (G.boss && (G.mode === "play" || G.mode === "pick")) return "b:" + G.boss.k; return G.ph === "brutal" ? "b:brutal" : "biasa"; }
 function music() {
-  const c = AU.ctx; if (!c || AU.mute || G.mode === "stop") return;
+  const c = AU.ctx; if (!c || AU.mute || !AT.mus || G.mode === "stop") return;
   const tr = trackNow(); if (tr !== AU.track) { AU.track = tr; AU.step = 0; AU.next = c.currentTime + (tr[0] === "b" && tr[1] === ":" ? 0.7 : 0.12); } // jeda hening sebelum bos
   if (tr === "sunyi") return; if (AU.next < c.currentTime - 0.3) AU.next = c.currentTime + 0.05;
   const D = tr[1] === ":" && tr[0] === "b" ? DOOM[tr.slice(2)] || DOOM.martil : null, rage = D && G.boss ? clamp(1 - G.boss.hp / G.boss.max, 0, 1) : 0, beat = D ? D.beat * (1 - 0.24 * rage) : tr[0] === "c" ? 0.42 : 0.29;
-  while (AU.next < c.currentTime + 0.2) { const i = AU.step++, at = max(0, AU.next - c.currentTime); if (D) doom(D, i, at, rage); else if (tr[0] === "c") PLOT[tr.slice(2)](i, at); else calmStep(i, at, beat); AU.next += beat; }
+  AU.ke = AU.mus; try { while (AU.next < c.currentTime + 0.2) { const i = AU.step++, at = max(0, AU.next - c.currentTime); if (D) doom(D, i, at, rage); else if (tr[0] === "c") PLOT[tr.slice(2)](i, at); else calmStep(i, at, beat); AU.next += beat; } } finally { AU.ke = AU.sfx; }
 }
 
 // ---------------------------------------------------------------- keadaan
@@ -314,7 +317,7 @@ function take(k) {
 function pals() { const n = lvl("remora"); while (P.pals.length < n) P.pals.push({ x: P.x, y: P.y, a: 0, t: 1 + P.pals.length * 0.4, st: "ikut", swim: random() * 4 }); }
 
 // ---------------------------------------------------------------- efek
-const shake = (n) => { if (!calm) G.shake = max(G.shake, n); };
+const shake = (n) => { if (!calm && AT.goyang) G.shake = max(G.shake, n); };
 const bubble = (x, y, vx = 0, vy = 0, big = false) => { if (G.parts.length < 260) G.parts.push({ x, y, vx, vy, t: 0, l: rnd(0.35, 0.9), f: big ? 2 : random() < 0.6 ? 0 : 1 }); };
 const burst = (x, y, n, s) => { for (let i = 0; i < n; i++) { const a = random() * TAU, v = rnd(0.3, 1) * s; bubble(x, y, cos(a) * v, sin(a) * v, i % 7 === 0); } };
 const pop = (s, x, y, col = "huruf", sc = 1) => G.pops.push({ s, x, y, t: 0, col, sc });
@@ -326,6 +329,7 @@ const KEY = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "u
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!$("who").hidden) { if (e.code === "Escape") whoDone(false); return; }
+  if (!$("atur").hidden && (e.code === "Escape" || e.code === "KeyP")) { e.preventDefault(); if (!e.repeat) $("aturX").click(); return; }
   if (KEY[e.code]) { keys[KEY[e.code]] = 1; if (G.mode === "play") e.preventDefault(); }
   if (e.code === "KeyM" && !e.repeat) toggleMute();
   if (G.mode === "play") {
@@ -860,7 +864,7 @@ function gameOver(win) {
   $("cont").hidden = !win || G.selam; if (PORTAL) { const cp = G.selam && titikKini(), bebas = cp && cp === SB.bebas; $("lanjut").hidden = !IKLAN.ada() || !!G.harian || win || !G.mati || G.lanjut > 0 || (cp && G.mati.wave <= cp.wave); $("lanjut").firstChild.data = cp ? "Ulangi di sini" : "Lanjut dari sini"; $("again").innerHTML = cp ? `${bebas ? (win ? "Endless" : "Endless lagi") : "Lanjut"}<small>${namaTitik(cp)}</small>` : G.harian ? "Harian lagi<small>laut yang sama</small>" : G.selam ? "Selam lagi" : "Main lagi"; if (G.selam) setorSkor(); $("papanE").hidden = !G.selam || !PAPAN; $("awal").hidden = !cp || bebas; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
 }
 function show(id) {
-  for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale", "tujuan", "papan"]) $(s).hidden = s !== id;
+  for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale", "tujuan", "papan", "atur"]) $(s).hidden = s !== id;
   $("tut").hidden = !!id || !(G.tut || G.hint) || G.tut?.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
 }
 
@@ -1405,7 +1409,21 @@ async function bukaPapan(ke = papanKe) {
     $("papanP").textContent = D.atas.length ? "" : "Belum ada yang masuk. Jadilah yang pertama.";
   } catch { if (minta === bukaPapan.no) $("papanP").textContent = "Peringkat tidak bisa diambil. Coba lagi sebentar lagi."; }
 }
-if (PORTAL) { const en = document.documentElement.lang === "en", b = $("bhs"); b.textContent = en ? "Indonesia" : "English"; b.onclick = () => { try { localStorage.setItem("todak.bahasa", en ? "id" : "en"); } catch {} location.reload(); }; }
+// ---- pengaturan, dari halaman awal dan dari jeda. Ganti bahasa memuat ulang halaman, jadi hanya ada di halaman awal.
+if (PORTAL) {
+  let asal = "menu"; const en = document.documentElement.lang === "en", simpan = () => { try { localStorage.setItem("todak.atur", JSON.stringify(AT)); } catch {} };
+  const gambar = () => {
+    for (const b of document.querySelectorAll("#atur [data-k]")) { const n = AT[b.dataset.k], u = b.querySelector(".ukur"), [k, t] = b.querySelectorAll("button"); u.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? "isi" : ""}"></i>`).join(""); u.setAttribute("aria-label", n + "/5"); k.disabled = n < 1; t.disabled = n > 4; }
+    for (const b of document.querySelectorAll("#atur [data-n]")) { const [k, v] = b.dataset.n.split(":"); b.setAttribute("aria-pressed", k === "bahasa" ? v === (en ? "en" : "id") : AT[k] === +v); }
+    $("stage").classList.toggle("kiri", !!AT.kiri); $("aturT").hidden = !touchUI; $("aturG").hidden = calm; $("aturB").hidden = asal !== "menu";
+  };
+  const buka = (dari) => () => { audio(); asal = dari; gambar(); show("atur"); $("aturX").focus({ preventScroll: true }); };
+  for (const b of document.querySelectorAll("#atur [data-k]")) for (const [i, x] of [...b.querySelectorAll("button")].entries()) x.onclick = () => {
+    const k = b.dataset.k; AT[k] = clamp(AT[k] + (i ? 1 : -1), 0, 5); simpan(); if (AU[k]) AU[k].gain.value = keras(AT[k]); if (AU.mute && i) toggleMute(); if (k === "sfx") SFX.pearl(); gambar();
+  };
+  for (const b of document.querySelectorAll("#atur [data-n]")) b.onclick = () => { const [k, v] = b.dataset.n.split(":"); if (k === "bahasa") { if (v === (en ? "en" : "id")) return; try { localStorage.setItem("todak.bahasa", v); } catch {} return location.reload(); } AT[k] = +v; simpan(); gambar(); };
+  $("aturM").hidden = $("aturS").hidden = false; $("aturM").onclick = buka("menu"); $("aturS").onclick = buka("stop"); $("aturX").onclick = () => { show(asal); $(asal === "stop" ? "resume" : "aturM").focus({ preventScroll: true }); }; gambar();
+}
 if (PORTAL) {
   let asal = "menu"; const buka = (dari) => () => { audio(); asal = dari; bukaPapan(dari === "end" ? (G.harian ? "harian" : "endless") : papanKe); };
   $("papanM").onclick = buka("menu"); $("papanE").onclick = buka("end"); $("papanX").onclick = () => show(asal); for (const b of document.querySelectorAll("#papan [data-p]")) b.onclick = () => bukaPapan(b.dataset.p);
