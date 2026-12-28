@@ -86,3 +86,4 @@ Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`)
 - Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`). Rekor Endless tide tidak disentuh.
 - `audio()` menunggu sentuhan pertama, karena permainan mulai tanpa sentuhan.
 - Titik simpan: `TITIK` (gelombang 3, 7, 9, 11) dan `simpanTitik`. Disimpan di `todak.selam.cp` lengkap dengan talent, mutiara, dan skor; `dariTitik()` memulainya lagi dengan hati penuh. Titik yang lebih dalam tidak tertimpa oleh permainan baru dari awal. Sesudah gelombang 11 tidak ada titik lagi supaya rekor kedalaman tetap berarti.
+- Halaman awal: `menuTodak` dan `santai` membuat ikan berenang lurus santai. Di versi utama ikannya masih berputar melingkar.

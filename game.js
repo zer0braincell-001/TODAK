@@ -460,7 +460,18 @@ const guard = () => [P.x + cos(-G.t * 1.3) * 24, P.y + sin(-G.t * 1.3) * 24];
 
 // ---------------------------------------------------------------- musuh
 function steer(f, a, v, dt, turn = 5, grip = 4) { f.a += angDiff(a, f.a) * (1 - Math.exp(-dt * turn)); const k = 1 - Math.exp(-dt * grip); f.vx += (cos(f.a) * v - f.vx) * k; f.vy += (sin(f.a) * v - f.vy) * k; }
+// halaman awal versi portal: semua berenang lurus santai, berbalik hanya di tepi laut
+function santai(f, dt) {
+  const ke = f.side > 0 ? 1 : -1; if (rim(f.x + ke * 50, f.y) < 16 && ke * (f.x - AW / 2) > 0) f.side = -ke;
+  steer(f, (f.side > 0 ? 0 : PI) + 0.25 * sin(G.t * 0.7 + f.seed), f.k === "piranha" ? 36 : 26, dt, 2.2); f.swim += dt * 7; f.x += f.vx * dt; f.y += f.vy * dt; contain(f, 16);
+}
+function menuTodak(dt) {
+  const R = (G.renang ||= { x: AW / 2 - VW * 0.3, y: AH / 2, d: 1 }), v = 62, b = G.t * 1.1; R.x += R.d * v * dt;
+  if (R.d * (R.x - AW / 2) > VW / 2 + 60) { R.d = -R.d; R.y = AH / 2 + rnd(-0.2, 0.2) * VH; } // keluar layar, lalu muncul lagi dari sisi yang sama
+  P.x = R.x; P.y = R.y + sin(b) * 9; P.a = atan2(cos(b) * 9.9, R.d * v); P.swim += dt * 9;
+}
 function foe(f, dt) {
+  if (PORTAL && !DEMO && G.mode === "menu" && f.k !== "ubur") return santai(f, dt);
   if (f.hold) { f.swim += dt * 6; f.fl = max(0, f.fl - dt); f.vx = f.vy = 0; return; } // dipakai klip buku
   const dx = P.x - f.x, dy = P.y - f.y, l = hypot(dx, dy) || 1, to = atan2(dy, dx), hot = G.mode === "play" && !P.dead, quick = (1 + min(0.55, G.wave * 0.03)) * (lvl("mata") ? 1.08 : 1) * (mod() === "merah" ? 1.18 : 1);
   f.t -= dt; f.fl = max(0, f.fl - dt);
@@ -1342,7 +1353,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 // ---------------------------------------------------------------- perbarui
 function update(dt) {
   G.t += dt;
-  if (G.mode === "menu") { P.a = G.t * 0.5 + PI / 2; P.x = AW / 2 + cos(G.t * 0.5) * min(120, VW * 0.36); P.y = AH / 2 + sin(G.t * 0.5) * 84; P.swim += dt * 10; }
+  if (G.mode === "menu" && PORTAL && !DEMO) menuTodak(dt); else if (G.mode === "menu") { P.a = G.t * 0.5 + PI / 2; P.x = AW / 2 + cos(G.t * 0.5) * min(120, VW * 0.36); P.y = AH / 2 + sin(G.t * 0.5) * 84; P.swim += dt * 10; }
   G.red += ((G.ph === "brutal" ? 1 : 0) - G.red) * (1 - Math.exp(-dt * 3)); if (G.mode === "play" && !P.dead) palung(dt);
   G.jt = (G.jt + dt) % 4.7; if (G.jt >= 3 && G.jt - dt < 3 && G.mode === "play" && G.foes.some((f) => f.k === "ubur")) SFX.zap();
   G.black = max(0, G.black - dt); G.dim = (G.dim ?? 0) + ((G.black > 0 ? 1 : 0) - (G.dim ?? 0)) * (1 - Math.exp(-dt * 5));
