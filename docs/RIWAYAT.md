@@ -83,3 +83,5 @@ Pemilik: efek dash jadi aneh. Yang berubah hanya suaranya, jadi desis aslinya di
 Pemilik: tidak ada skor terbaik. Yang tercatat dan tampil hanya kedalaman, dan "Rekor skor" di kartu pemain selalu 0 di versi portal. Sekarang skor terbaik tampil di layar kalah, halaman awal, dan kartu pemain.
 
 Pemilik minta skor terbaik jadi stiker bersinar seperti stiker diskon di kanan atas bagian endless. Dipasang di tombol Main/Lanjut dan tombol Endless.
+
+Pemilik minta Swordfin punya situs Vercel sendiri, berdampingan dengan Todak.
