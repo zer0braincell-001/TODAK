@@ -69,3 +69,7 @@ Pemilik bertanya apakah perlu pengaturan. Dibuat kecil: musik, efek suara, gunca
 Pemilik menilai semua tombol baru jelek. Dibuat ulang: tepi piksel dengan ikon, satu gaya di semua layar, tombol kecil di pojok dipindah ke baris di bawah tombol utama, pengaturan jadi ikon gir.
 
 Pemilik: panah penunjuk jantung di fase diam-diam kadang tertutup. Panahnya dipindah dari tepi layar ke sekitar ikan, dan bentuknya dibuat lebih runcing supaya arahnya jelas.
+
+Pemilik: crosshair di cover tidak relevan, lalu minta cover seperti pertarungan yang di-pause. Cover dibuat ulang jadi duel todak dan cumi raksasa.
+
+Pemilik minta suara lebih bagus dan ada lagu tema saat bertarung. Dibuat lagu tema dan melodi bos, efek suara diberi bobot. Hanya diukur volume dan frekuensinya, belum didengar pembuatnya.

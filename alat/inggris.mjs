@@ -11,8 +11,8 @@ for (const b of baca("alat/en.txt").split("\n")) {
   if (!b.trim() || b.startsWith("#")) continue; if (b.startsWith("! ")) { LEWAT.add(b.slice(2)); continue; }
   const i = b.indexOf(" => "); if (i < 0) throw new Error("baris kamus salah: " + b); b.startsWith("@ ") ? KODE.push([b.slice(2, i), b.slice(i + 4)]) : KAMUS.set(b.slice(0, i), b.slice(i + 4));
 }
-// bukan teks: warna, pemilih CSS, jalur SVG, nama tombol, isi gelombang
-const TEKNIS = /^([#.\[:](?=\S)|M\d|Key[A-Z]$|Arrow|Escape$|Space$|Enter$|class=|sprites\/|use strict|NFC$|POST$|text\/|canvas\[|\(\w+[-\w]*:|(cubic-bezier|inset|translate|rotate|scale|rgba)\w*\(|[a-z_ ]+\*\d|ABCDEF|off\b|&nbsp;)|^\{\}\?papan/;
+// bukan teks: warna, pemilih CSS, jalur SVG, nama tombol, isi gelombang, not lagu
+const TEKNIS = /^([A-G][b#]?\d\.\d|-\.\d|[#.\[:](?=\S)|M\d|Key[A-Z]$|Arrow|Escape$|Space$|Enter$|class=|sprites\/|use strict|NFC$|POST$|text\/|canvas\[|\(\w+[-\w]*:|(cubic-bezier|inset|translate|rotate|scale|rgba)\w*\(|[a-z_ ]+\*\d|ABCDEF|off\b|&nbsp;)|^\{\}\?papan/;
 const desimal = (t) => t.replace(/^(\d+),(\d+) dtk$/, "$1.$2s").replace(/^(\d+) dtk$/, "$1s");
 // t: teks polos; nilai: isi ${...} di dalamnya, urut
 function kata(t, nilai, asal) {

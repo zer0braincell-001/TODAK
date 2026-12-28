@@ -128,9 +128,19 @@ try { AU.mute = localStorage.getItem("todak.mute") === "1"; } catch {}
 // Pengaturan (versi portal): keras musik dan efek 0-5, guncangan layar, letak tombol Tusuk di HP. Versi utama selalu memakai nilai awal ini.
 let AT = { mus: 5, sfx: 5, goyang: 1, kiri: 0 }; if (PORTAL) try { AT = { ...AT, ...JSON.parse(localStorage.getItem("todak.atur")) }; } catch {}
 const keras = (n) => (n / 5) ** 1.6;
+// musik lewat tapis dan peredam dulu: tapis membuatnya terdengar dari dalam air saat memilih talent, peredam memberi ruang untuk bunyi tusukan
+const DASAR = 0.8;
+function jalur(c) {
+  for (const k of ["mus", "sfx"]) { AU[k] = c.createGain(); AU[k].gain.value = keras(AT[k]); }
+  AU.tapis = c.createBiquadFilter(); AU.tapis.type = "lowpass"; AU.tapis.frequency.value = AU.buka = 16000; AU.redam = c.createGain(); AU.redam.gain.value = DASAR; AU.mus.connect(AU.tapis).connect(AU.redam).connect(AU.out); AU.sfx.connect(AU.out);
+  const d = c.createDelay(1), l = c.createBiquadFilter(), b = c.createGain(); d.delayTime.value = 0.33; l.type = "lowpass"; l.frequency.value = 2200; b.gain.value = 0.34; AU.gema = c.createGain(); AU.gema.connect(d).connect(l).connect(b).connect(d); l.connect(AU.mus);
+  AU.denyut = {}; AU.ke = AU.sfx;
+}
+// musik menunduk sebentar supaya benturan terasa
+function tunduk(k, lama) { const c = AU.ctx; if (!c || AU.mute || AU.hush || !AU.redam) return; const p = AU.redam.gain, t = c.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(k * DASAR, t, 0.012); p.setTargetAtTime(DASAR, t + 0.06, lama); }
 function audio() {
   if (PORTAL && navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // permainan mulai sendiri; bunyi menunggu sentuhan pertama supaya tidak menumpuk
-  if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; for (const k of ["mus", "sfx"]) { AU[k] = AU.ctx.createGain(); AU[k].gain.value = keras(AT[k]); AU[k].connect(AU.out); } AU.ke = AU.sfx; const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
+  if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AU.ctx = new C(); AU.out = AU.ctx.createGain(); AU.out.gain.value = AU.mute ? 0 : 0.5; jalur(AU.ctx); const K = AU.ctx.createDynamicsCompressor(); K.threshold.value = -14; K.ratio.value = 6; AU.out.connect(K).connect(AU.ctx.destination); } catch { AU.ctx = null; return; } }
   if (AU.ctx.state !== "running") AU.ctx.resume().catch(() => {});
 }
 // Browser menahan suara sampai pemain menyentuh layar, dan Safari di iPhone baru mengizinkannya saat jari diangkat.
@@ -143,27 +153,30 @@ function tone(f0, f1, dur, type = "square", vol = 0.2, at = 0) {
   o.connect(a).connect(AU.ke); o.start(t); o.stop(t + dur + 0.02);
 }
 let noiseBuf;
+function derau(c) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
 function hiss(dur, f0, f1, vol = 0.25) {
   const c = AU.ctx; if (!c || AU.mute || AU.hush) return;
-  if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
+  if (!noiseBuf) derau(c);
   const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain();
   s.buffer = noiseBuf; f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(a).connect(AU.ke); s.start(t, random() * 0.5); s.stop(t + dur);
 }
+const PENTA = [0, 3, 5, 7, 10], naik = (n) => 293.7 * 2 ** ((PENTA[n % 5] + 12 * floor(n / 5)) / 12); // combo naik mengikuti nada temanya
 const SFX = {
-  dash: () => hiss(0.2, 500, 2400, 0.5),
-  kill: (n) => { const k = 2 ** (min(n, 12) / 12); tone(330 * k, 700 * k, 0.12, "square", 0.13); hiss(0.14, 900, 200, 0.4); },
-  hit: () => { tone(200, 90, 0.1, "square", 0.16); hiss(0.08, 1500, 500, 0.3); },
+  dash: () => { hiss(0.2, 500, 2400, 0.45); tone(150, 460, 0.13, "sine", 0.16); },
+  kill: (n) => { const f = naik(min(n, 13)); tone(f, f * 1.01, 0.16, "square", 0.09); tone(f * 2, f * 2, 0.22, "triangle", 0.11, 0.03); tone(170, 48, 0.16, "sine", 0.34); hiss(0.14, 1100, 200, 0.4); tunduk(0.7, 0.07); },
+  hit: () => { tone(200, 90, 0.1, "square", 0.13); tone(130, 55, 0.12, "sine", 0.26); hiss(0.08, 1500, 500, 0.3); },
   clank: () => { tone(900, 500, 0.07, "square", 0.12); tone(1300, 900, 0.09, "triangle", 0.15); },
-  hurt: () => { tone(320, 70, 0.35, "sawtooth", 0.22); hiss(0.25, 700, 120, 0.4); },
+  hurt: () => { tone(320, 70, 0.35, "sawtooth", 0.2); tone(110, 36, 0.4, "sine", 0.4); hiss(0.25, 700, 120, 0.4); tunduk(0.25, 0.28); },
   pearl: () => { tone(1180, 1190, 0.06, "sine", 0.16); tone(1570, 1580, 0.12, "sine", 0.14, 0.05); },
-  heal: () => [523, 659, 784].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.2, i * 0.07)),
+  heal: () => [587, 698, 880].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.2, i * 0.07)),
   zap: () => { for (let i = 0; i < 4; i++) tone(1400 + random() * 900, 300, 0.05, "sawtooth", 0.05, i * 0.05); },
   ink: () => tone(260, 90, 0.16, "sine", 0.25),
   puff: () => tone(120, 380, 0.22, "sine", 0.25),
-  roar: () => { tone(90, 38, 0.8, "sawtooth", 0.3); hiss(0.7, 240, 70, 0.7); },
-  crash: () => { tone(110, 30, 0.45, "square", 0.25); hiss(0.45, 500, 60, 0.9); },
-  wave: () => [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.2, "triangle", 0.18, i * 0.09)),
+  roar: () => { tone(90, 38, 0.9, "sawtooth", 0.24); tone(95, 34, 1, "sawtooth", 0.16, 0.04); tone(48, 30, 1.1, "sine", 0.4); hiss(0.9, 260, 60, 0.7); tunduk(0.4, 0.35); },
+  crash: () => { tone(110, 30, 0.45, "square", 0.2); tone(90, 28, 0.6, "sine", 0.45); hiss(0.6, 600, 50, 0.9); tunduk(0.4, 0.2); },
+  wave: () => [293.7, 440, 587.3, 698.5].forEach((f, i) => { tone(f, f, i > 2 ? 0.5 : 0.2, "triangle", 0.18, i * 0.09); tone(f / 2, f / 2, 0.2, "square", 0.04, i * 0.09); }),
+  menang: () => [293.7, 370, 440, 587.3, 740, 880].forEach((f, i) => { const at = 0.35 + i * 0.11, d = i > 4 ? 1.4 : 0.25; tone(f, f, d, "square", 0.07, at); tone(f, f, d, "triangle", 0.16, at); if (i > 4) for (const m of [0.5, 0.667, 0.841]) tone(f * m, f * m, d, "triangle", 0.09, at); }),
   boing: () => { tone(180, 620, 0.18, "square", 0.16); tone(620, 240, 0.16, "sine", 0.2, 0.1); },
   bolt: () => { tone(2200, 400, 0.09, "sawtooth", 0.09); tone(1500, 300, 0.12, "square", 0.06, 0.03); },
   shield: () => { tone(700, 1500, 0.12, "sine", 0.25); tone(1500, 500, 0.2, "triangle", 0.15, 0.06); },
@@ -173,7 +186,7 @@ const SFX = {
   snap: () => { tone(1100, 200, 0.07, "square", 0.16); hiss(0.1, 2500, 600, 0.4); },
   curse: () => [220, 208, 165, 110].forEach((f, i) => tone(f, f * 0.98, 0.35, "sawtooth", 0.08, i * 0.12)),
   dive: () => { hiss(2.6, 1800, 90, 0.5); tone(330, 55, 2.6, "sine", 0.22); },
-  over: () => [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.97, 0.4, "triangle", 0.22, i * 0.2)),
+  over: () => [440, 349.2, 293.7, 220].forEach((f, i) => tone(f, f * 0.97, 0.4, "triangle", 0.22, i * 0.2)),
 };
 // ---------------------------------------------------------------- musik
 const SCALE = [146.8, 155.6, 174.6, 220, 233.1, 293.7, 311.1, 349.2, 440, 466.2], RIFF = [0, 3, 5, 3, 7, 5, 3, 4, 0, 3, 6, 5, 8, 7, 5, 3];
@@ -200,7 +213,7 @@ const DOOM = {
 };
 function doom(D, i, at, rage) {
   const s = i % 16, bar = floor(i / 16) % 4, up = bar === 2 ? 1 : bar === 3 ? -1 : 0, L = D.beat * (1 - 0.24 * rage), r = semi(D.r, up);
-  if (s === 0) drone(r, L * 16.6, 0.16, at, 900 + 700 * rage);
+  if (s === 0) drone(r, L * 16.6, 0.16, at, 900 + 700 * rage); kait(i, at, r, L, rage);
   const m = D.mot[i % 8]; if (m !== null) { const f = semi(r * 2, m); tone(f, f * 0.98, L * 1.1, "sawtooth", 0.075, at); tone(f / 2, f / 2, L * 1.2, "square", 0.045, at); tone(f * 4, f * 3.96, L * 1.5, "triangle", 0.075, at); tone(f * 4.24, f * 4.2, L * 1.2, "sine", 0.03, at); }
   if (D.kick.includes(s) || (rage > 0.5 && s % 4 === 2)) drum(0.42, at);
   if (D.bell && i % D.bell === 0) bell(semi(r * 4, bar % 2 ? 1 : 0), 0.15, at);
@@ -208,6 +221,56 @@ function doom(D, i, at, rage) {
   if (i % 64 === 52) shriek(semi(r * 8, 6), 0.014, at); if (rage > 0.5 && i % 32 === 20) shriek(semi(r * 8, 1), 0.012, at, 0.9);
 }
 function calmStep(i, at, beat) { const bar = floor(i / 16) % 4, n = RIFF[i % 16] + (bar === 2 ? 1 : bar === 3 ? -1 : 0); if (i % 2 === 0 || bar === 1) { const f = SCALE[clamp(n, 0, 9)] * 2; tone(f, f, 0.5, "sine", 0.075, at); tone(f * 3, f * 3, 0.08, "sine", 0.02, at); } if (i % 8 === 0) { const f = SCALE[bar === 1 ? 3 : 0] / 2; tone(f, f, 0.9, "triangle", 0.16, at); } }
+// ---- tema bertarung: satu lagu D minor, 32 birama (A, A dengan oktaf, B, jeda), dimainkan berbeda di tiap zona
+const NADA = {}, hz = (n) => (NADA[n] ??= 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]] + (n[1] === "b" ? -1 : n[1] === "#" ? 1 : 0)) / 12 + +n.at(-1) - 4));
+const urai = (t) => { const o = []; let i = 0; for (const x of t.split(" ")) { const [n, l] = x.split("."); if (n !== "-") o[i] = [hz(n), +l]; i += +l; } o.n = i; return o; }; // "D4.3" = nada D4 selama 3 langkah
+const LAGU = {
+  a: urai("D4.3 A3.3 D4.2 F4.3 E4.3 D4.2 A4.6 G4.2 F4.4 E4.2 F4.2 D4.3 Bb3.3 D4.2 F4.3 G4.3 F4.2 E4.6 F4.2 G4.4 C4.4 D4.3 A3.3 D4.2 F4.3 E4.3 D4.2 A4.6 C5.2 Bb4.2 A4.2 G4.2 F4.2 G4.3 D4.3 G4.2 Bb4.3 A4.3 G4.2 A4.6 G4.2 E4.4 C#4.4"),
+  b: urai("D5.8 C5.4 Bb4.4 C5.6 Bb4.2 A4.4 G4.4 A4.8 F4.4 G4.4 A4.12 -.4 Bb4.6 A4.2 G4.4 F4.4 G4.6 F4.2 E4.4 G4.4 A4.4 C#5.4 E5.4 C#5.4 A4.8 E4.2 G4.2 C#4.2 E4.2"),
+  c: urai("-.32 D4.2 D4.1 F4.3 D4.2 -.8 E4.2 E4.1 G4.3 E4.2 -.8 -.32 G4.2 G4.1 Bb4.3 G4.2 -.8 A4.2 A4.2 A4.2 A4.2 C#5.4 E5.4"),
+};
+const KUNCI = { d: [0, 3, 7], b: [-4, 0, 3], c: [-2, 2, 5], g: [-7, -4, 0], a: [-5, -1, 2] }, JALAN = { a: "ddbcddga", b: "bcddbcaa", c: "ddbcddga" };
+const ZT = [{ beat: 0.114, tr: 0, duty: 0.25, terang: 3400 }, { beat: 0.12, tr: -2, duty: 0.5, terang: 2600 }, { beat: 0.128, tr: -4, duty: 0.125, terang: 2000, berat: 1 }, { beat: 0.116, tr: -5, duty: 0.25, terang: 1800, berat: 1 }];
+// gelombang denyut (bunyi konsol lama); d = lebar denyutnya
+function denyut(c, d) { if (!AU.denyut[d]) { const n = 20, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 * sin(k * PI * d) / (k * PI); AU.denyut[d] = c.createPeriodicWave(re, im); } return AU.denyut[d]; }
+function alat(f, dur, vol, at, o) {
+  const c = AU.ctx; if (!c || AU.mute || AU.hush) return; const t = c.currentTime + at, a = c.createGain(), l = c.createBiquadFilter(), T = t + dur;
+  l.type = "lowpass"; l.Q.value = o.q || 0.8; l.frequency.setValueAtTime(o.f0, t); l.frequency.exponentialRampToValueAtTime(o.f1, t + min(dur, o.ft || 0.25));
+  a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(vol, t + 0.006); a.gain.exponentialRampToValueAtTime(vol * (o.s || 0.6), t + min(dur * 0.8, 0.14)); a.gain.setValueAtTime(vol * (o.s || 0.6), max(t + min(dur * 0.8, 0.14), T - 0.03)); a.gain.linearRampToValueAtTime(0.0001, T + 0.05);
+  l.connect(a).connect(AU.ke); if (o.gema && AU.gema) { const w = c.createGain(); w.gain.value = o.gema; a.connect(w).connect(AU.gema); }
+  let v; if (o.getar && dur > 0.4) { v = c.createGain(); v.gain.setValueAtTime(0, t + 0.16); v.gain.linearRampToValueAtTime(f * 0.009, t + 0.4); const q = c.createOscillator(); q.frequency.value = 5.6; q.connect(v); q.start(t); q.stop(T + 0.06); }
+  for (const m of o.m || [1]) { const q = c.createOscillator(); if (o.d) q.setPeriodicWave(denyut(c, o.d)); else q.type = o.w; q.frequency.value = f * m; if (v) v.connect(q.frequency); q.connect(l); q.start(t); q.stop(T + 0.06); }
+}
+function desis(dur, f, vol, at, jenis = "highpass") {
+  const c = AU.ctx; if (!c || AU.mute || AU.hush) return; if (!noiseBuf) derau(c); const t = c.currentTime + at, q = c.createBufferSource(), l = c.createBiquadFilter(), a = c.createGain();
+  q.buffer = noiseBuf; l.type = jenis; l.frequency.value = f; a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); q.connect(l).connect(a).connect(AU.ke); q.start(t, random() * 0.4); q.stop(t + dur);
+}
+const bas = (at, v = 0.3) => { tone(165, 44, 0.17, "sine", v, at); desis(0.012, 1800, v * 0.4, at); };
+const senar = (at, v = 0.16) => { tone(230, 150, 0.09, "triangle", v, at); desis(0.15, 1900, v, at, "bandpass"); desis(0.09, 5200, v * 0.45, at); };
+const simbal = (at, v = 0.045, d = 0.035) => desis(d, 7800, v, at);
+// isi: 0 = jeda antargelombang (tanpa drum dan melodi), 1 = bertarung, 2 = combo tinggi
+function tema(z, i, at, isi) {
+  const Z = ZT[z], L = Z.beat, s = i % 16, bar = floor(i / 16) % 32, bag = isi ? floor(bar / 8) : 3, k = bag === 2 ? "b" : bag === 3 ? "c" : "a", K = KUNCI[JALAN[k][bar % 8]], D = 146.8 * 2 ** (Z.tr / 12), akhir = bar % 8 === 7;
+  const g = semi(D / 2, K[0]), oktaf = s === 6 || s === 14 ? 2 : 1; // bas berderap
+  if (isi ? (Z.berat ? [0, 3, 8, 10, 14] : [0, 3, 6, 8, 11, 14]).includes(s) : s % 8 === 0) alat(g * oktaf, isi ? L * 1.9 : L * 6, isi ? 0.14 : 0.1, at, { w: "sawtooth", m: [1, 1.005], f0: isi ? 1100 : 500, f1: 240, ft: 0.16, q: 2.5, s: 0.5 });
+  const p = [0, 1, 2, 1, 2, 0, 1, 2][i % 8], tinggi = semi(D * (s % 8 > 4 ? 4 : 2), K[p]); // petikan
+  if (isi ? !Z.berat || s % 2 === 0 : s % 4 === 0) alat(tinggi, L * (isi ? 0.9 : 3), isi ? (bag === 3 ? 0.06 : 0.04) : 0.05, at, { d: 0.125, f0: Z.terang, f1: 900, s: 0.3, gema: 0.5 });
+  if (s === 0) alat(semi(D, K[1]), L * 15, 0.03, at, { w: "sawtooth", m: [1, 1.004, 2 ** ((K[2] - K[1]) / 12)], f0: 500, f1: 1300, ft: 1.4, s: 0.9 });
+  if (!isi) return;
+  const M = LAGU[k], n = M[i % M.n], tr = 2 ** (Z.tr / 12);
+  if (n) { const f = n[0] * tr, d = n[1] * L * 0.92; alat(f, d, 0.13, at, { d: Z.duty, m: [1, 1.004], f0: Z.terang * 1.3, f1: Z.terang * 0.7, s: 0.7, gema: 0.35, getar: 1 }); alat(f, d, 0.08, at, { w: "triangle", f0: 3000, f1: 2000, s: 0.8 }); if (bag === 1 || isi > 1) alat(f * 2, d * 0.7, 0.032, at, { d: 0.5, f0: 3600, f1: 1600, s: 0.4, gema: 0.4 }); if (Z.berat && n[1] > 3) bell(f * 2, 0.02, at); }
+  if (akhir && s > 11) senar(at, 0.08 + (s - 11) * 0.022); // isian drum di ujung bagian
+  else if (s === (Z.berat ? 8 : 4) || (!Z.berat && s === 12)) senar(at);
+  if ((Z.berat ? [0, 6, 10] : [0, 3, 8, 10]).includes(s)) bas(at);
+  if (isi > 1 || s % 2 === 0) simbal(at, s % 4 === 2 ? 0.1 : 0.06, s === 14 ? 0.12 : 0.035); if (s === 0 && bar % 8 === 0) simbal(at, 0.13, 1.1);
+}
+// kait lagu bos, setengah nada dari nada dasarnya; masuk setelah dua birama dengung
+const KAIT = [[[0, 12, 4], [4, 13, 2], [6, 12, 2], [8, 15, 4], [12, 13, 2], [14, 12, 2]], [[0, 7, 6], [6, 8, 2], [8, 6, 6], [14, 7, 2]], [[0, 12, 3], [3, 13, 3], [6, 15, 2], [8, 16, 4], [12, 15, 2], [14, 13, 2]], [[0, 12, 4], [4, 11, 4], [8, 8, 4], [12, 6, 2], [14, 5, 2]]];
+function kait(i, at, r, L, rage) {
+  const s = i % 16, x = KAIT[floor(i / 16) % 4].find((q) => q[0] === s);
+  if (i >= 16) { if (s % 8 === 4) senar(at, 0.2); simbal(at, 0.08); simbal(at + L / 2, rage > 0.3 ? 0.07 : 0.04); alat(r * (s % 4 === 3 ? 2 : 1), L * 0.8, 0.13, at, { w: "sawtooth", m: [1, 1.006], f0: 900 + 900 * rage, f1: 220, ft: 0.14, q: 3, s: 0.4 }); if (i % 64 === 16) simbal(at, 0.14, 1.4); }
+  if (i >= 32 && x) { const f = semi(r * 2, x[1]), d = x[2] * L * 0.94; alat(f, d, 0.11, at, { w: "sawtooth", m: [1, 1.007, 0.5], f0: 1300, f1: 2600 + 1400 * rage, ft: 0.3, s: 0.75, gema: 0.3, getar: 1 }); alat(f, d, 0.07, at, { d: 0.25, f0: 3000, f1: 1800, s: 0.7 }); if (rage > 0.5) alat(f * 2, d, 0.03, at, { d: 0.5, f0: 3600, f1: 2000, s: 0.6 }); }
+}
 // cerita: tenang (mutiara), gelap (hilang), tekad (menyelam), akhir (pulang)
 const PLOT = {
   tenang: (i, at) => { const f = [293.7, 349.2, 440, 523.3, 440, 349.2, 392, 349.2][i % 8]; tone(f, f, 1.2, "sine", 0.08, at); tone(f * 2, f * 2, 0.6, "sine", 0.02, at); if (i % 8 === 0) drone(146.8, 3.4, 0.05, at, 700, 1.498, "triangle"); },
@@ -215,13 +278,16 @@ const PLOT = {
   tekad: (i, at) => { const f = [146.8, 220, 233.1, 220, 174.6, 220, 293.7, 233.1][i % 8]; tone(f, f, 0.7, "triangle", 0.11, at); if (i % 8 === 0) drone(73.4, 3.4, 0.08, at, 520, 1.498); if (i % 4 === 0) drum(0.26, at); },
   akhir: (i, at) => { const f = [293.7, 440, 392, 349.2, 293.7, 349.2, 440, 587.3][i % 8]; tone(f, f, 1.5, "sine", 0.09, at); if (i % 8 === 0) { drone(116.5, 3.6, 0.05, at, 800, 1.498, "triangle"); bell(587.3, 0.03, at); } },
 };
-function trackNow() { if (G.mode === "story" && TALE.ch) return "c:" + panel().mu; if (G.ph === "diam" || G.ph === "pulang") return "sunyi"; if (G.boss && (G.mode === "play" || G.mode === "pick")) return "b:" + G.boss.k; return G.ph === "brutal" ? "b:brutal" : "biasa"; }
+function trackNow() { if (G.mode === "story" && TALE.ch) return "c:" + panel().mu; if (G.ph === "diam" || G.ph === "pulang") return "sunyi"; if (G.boss && (G.mode === "play" || G.mode === "pick")) return "b:" + G.boss.k; if (G.ph === "brutal") return "b:brutal"; return ["play", "pick", "dive", "end", "stop"].includes(G.mode) ? "z:" + G.stage : "biasa"; }
 function music() {
   const c = AU.ctx; if (!c || AU.mute || !AT.mus || G.mode === "stop") return;
   const tr = trackNow(); if (tr !== AU.track) { AU.track = tr; AU.step = 0; AU.next = c.currentTime + (tr[0] === "b" && tr[1] === ":" ? 0.7 : 0.12); } // jeda hening sebelum bos
+  const buka = G.mode === "pick" || G.mode === "end" || G.mode === "dive" ? 650 : 16000; if (buka !== AU.buka) { AU.buka = buka; AU.tapis.frequency.setTargetAtTime(buka, c.currentTime, 0.12); }
+  const Z = tr[0] === "z" ? +tr[2] : -1, isi = Z >= 0 && G.mode === "play" && (G.foes.length || G.queue.length) ? (G.combo > 5 ? 2 : 1) : 0;
+  if (Z >= 0 && !isi !== !AU.isi) { if (isi) AU.step = Math.ceil((AU.bab || 0) / 128) * 128 % 512; else { AU.bab = AU.step; AU.step = 0; } } AU.isi = isi; // tiap gelombang mulai di awal bagian lagu berikutnya
   if (tr === "sunyi") return; if (AU.next < c.currentTime - 0.3) AU.next = c.currentTime + 0.05;
-  const D = tr[1] === ":" && tr[0] === "b" ? DOOM[tr.slice(2)] || DOOM.martil : null, rage = D && G.boss ? clamp(1 - G.boss.hp / G.boss.max, 0, 1) : 0, beat = D ? D.beat * (1 - 0.24 * rage) : tr[0] === "c" ? 0.42 : 0.29;
-  AU.ke = AU.mus; try { while (AU.next < c.currentTime + 0.2) { const i = AU.step++, at = max(0, AU.next - c.currentTime); if (D) doom(D, i, at, rage); else if (tr[0] === "c") PLOT[tr.slice(2)](i, at); else calmStep(i, at, beat); AU.next += beat; } } finally { AU.ke = AU.sfx; }
+  const D = tr[1] === ":" && tr[0] === "b" ? DOOM[tr.slice(2)] || DOOM.martil : null, rage = D && G.boss ? clamp(1 - G.boss.hp / G.boss.max, 0, 1) : 0, beat = D ? D.beat * (1 - 0.24 * rage) : tr[0] === "c" ? 0.42 : Z >= 0 ? ZT[Z].beat : 0.29;
+  AU.ke = AU.mus; try { while (AU.next < c.currentTime + 0.2) { const i = AU.step++, at = max(0, AU.next - c.currentTime); if (D) doom(D, i, at, rage); else if (tr[0] === "c") PLOT[tr.slice(2)](i, at); else if (Z >= 0) tema(Z, i, at, isi); else calmStep(i, at, beat); AU.next += beat; } } finally { AU.ke = AU.sfx; }
 }
 
 // ---------------------------------------------------------------- keadaan
@@ -411,7 +477,7 @@ function damage(f, n, a, soft) {
   for (let i = 0; i < d.gem * (mod() === "merah" ? 2 : 1); i++) { const b = random() * TAU, v = rnd(30, bs ? 150 : 80); G.gems.push({ x: f.x, y: f.y, vx: cos(b) * v, vy: sin(b) * v, t: random() }); }
   if (!soft) P.ch = lvl("lapar") ? maxCh() : min(maxCh(), P.ch + 1);
   if (lvl("petir") && !soft && !bs && G.t > (P.boltT || 0)) { const near = G.foes.filter((o) => !o.hide && hypot(o.x - f.x, o.y - f.y) < 80).sort((p, q) => hypot(p.x - f.x, p.y - f.y) - hypot(q.x - f.x, q.y - f.y)).slice(0, lvl("petir")); if (near.length) { SFX.bolt(); P.boltT = G.t + 1.2; } for (const o of near) { G.bolts.push({ x: f.x, y: f.y, X: o.x, Y: o.y, t: 0 }); if (!isBoss(o) && o.k !== "ubur") o.para = G.t + 1.4; damage(o, AUTO, atan2(o.y - f.y, o.x - f.x), true); } }
-  if (bs) { G.boss = null; G.stop = 0.25; shake(12); SFX.crash(); G.tent = []; G.lures = []; G.shots = []; G.black = 0; for (let i = 0; i < 5; i++) G.fx.push({ x: f.x + rnd(-34, 34), y: f.y + rnd(-34, 34), t: -i * 0.09 }); G.queue = []; G.marks = []; for (const o of [...G.foes]) damage(o, 99, 0, true); }
+  if (bs) { G.boss = null; G.stop = 0.25; shake(12); SFX.crash(); SFX.menang(); G.tent = []; G.lures = []; G.shots = []; G.black = 0; for (let i = 0; i < 5; i++) G.fx.push({ x: f.x + rnd(-34, 34), y: f.y + rnd(-34, 34), t: -i * 0.09 }); G.queue = []; G.marks = []; for (const o of [...G.foes]) damage(o, 99, 0, true); }
 }
 // bagian tubuh untuk tabrakan: bos punya kepala, badan, ekor
 const PARTS = { martil: [[25, 14], [6, 11], [-13, 7]], martil_merah: [[25, 14], [6, 11], [-13, 7]], raksasa: [[14, 13], [-10, 14], [-34, 11]], sungut_raksasa: [[22, 18], [0, 27], [-24, 13]], sungut: [[1, 10]], belut: [[13, 8], [-5, 4]], mutan: [[6, 12], [-9, 8]], kerangka: [[9, 8], [-7, 6]], viper: [[8, 8], [-6, 4]] };
@@ -1623,5 +1689,5 @@ function frame(now) {
 function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } else if (PORTAL && !SB.n && !SB.cp) selam(); requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Reload the page."; $("galat").hidden = false; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-window.TODAK = { harian, hariIni, acakDari, waveList, tamat, tujuan, selam, dariTitik, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
+window.TODAK = { harian, hariIni, acakDari, waveList, tamat, tujuan, selam, dariTitik, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tema, jalur, ZT, SFX, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
 }

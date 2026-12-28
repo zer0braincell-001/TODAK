@@ -9,7 +9,7 @@ Tanpa kerangka kerja, tanpa bundler. `index.html` berisi markup dan gaya, `game.
 | Panggung, putar layar, zoom | `ST`, `spotOf`, `resize` |
 | Gambar dan ukuran sel | `CELL`, `FOES`, `IMG`, `SHADOW`, `cell`, `text` |
 | Zona dan pasang | `ZONES`, `MODS`, `tideOf`, `eff`, `mod`, `setStage`, `contain` |
-| Suara dan musik | `audio`, `tone`, `hiss`, `SFX`, `DOOM`, `PLOT`, `trackNow`, `music` |
+| Suara dan musik | `audio`, `tone`, `hiss`, `SFX`, `DOOM`, `PLOT`, `tema`, `kait`, `trackNow`, `music` |
 | Keadaan | `G` (permainan), `P` (pemain), `ZB` (zona terbuka), `TB` (rekor tide) |
 | Musuh dan gelombang | `FOE`, `BOSS`, `waveList`, `zoneList`, `spawn`, `startWave`, `director` |
 | Pemain dan luka | `dash`, `hurt`, `damage`, `swallow`, `bitten`, `player`, `helpers` |
@@ -92,6 +92,7 @@ Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`)
 - Arus (mode susah): terbuka satu tingkat tiap tamat, sampai 5 (`SB.arus`, `G.arus`). Tiap tingkat musuh 6% lebih cepat, satu musuh tambahan per gelombang, darah bos +25%; mulai arus 3 darah musuh biasa +1. Endless selalu arus 0 supaya rekornya sebanding.
 - Papan peringkat: tampilannya `#papan` di game, servernya folder `papan/` (lihat README di sana). Mati selama `data-papan` kosong. Tidak ada yang dikirim sebelum pemain memencet "Ikut peringkat" (`SB.ikut`).
 - Tombol: semua gayanya di blok `<style>` terakhir `index.html`, hanya berlaku di `[data-portal]`. Warna lewat `--c`, `--t`, `--g`; ikon dari `sprites/ikon_menu.png` (nomor kolom `--i`). Ukuran layar yang dicek: 568x320, 740x360, 907x510 (bingkai portal), 1280x720. Di dalam bingkai portal tombol layar penuh hilang sendiri, karena CrazyGames melarangnya.
+- Jalur suara: `AU.mus` lalu `AU.tapis` (meredam saat memilih talent atau kalah) lalu `AU.redam` (`tunduk`, menunduk saat benturan). Bangun jalurnya lewat `jalur(ctx)`, jadi musiknya bisa dirender dengan `OfflineAudioContext` untuk diukur.
 - Pengaturan: `#atur`, dibuka dari halaman awal dan jeda. `AT` disimpan di `todak.atur`: musik dan efek 0-5 (jalur `AU.mus` dan `AU.sfx`, dipilih lewat `AU.ke`), guncangan layar, letak tombol Tusuk. Bahasa hanya di halaman awal karena halamannya dimuat ulang.
 - Bahasa Inggris: `game.en.js` dibuat dari `game.js` dan kamus `alat/en.txt` oleh `node alat/inggris.mjs`. **Jalankan lagi setiap kali `game.js` atau teks di `index.html` berubah**; alat itu menolak kalau ada teks yang belum ada di kamus. Bahasa awal mengikuti browser, pilihan pemain di `todak.bahasa`.
 - Ligatur huruf dimatikan di CSS, karena "fi" di Pixelify Sans terbaca seperti "A".

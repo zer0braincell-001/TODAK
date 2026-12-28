@@ -135,7 +135,7 @@ Aturan: adegan piksel dengan teks singkat, bisa dilewati, muncul sekali, dan bis
 
 ## Suara
 
-Semua disintesis dengan WebAudio, tanpa berkas audio. Musik bos harus **seram**: hening sebentar, dengung rendah, detak, nada sumbang, jeritan, dan makin cepat saat darah bos menipis. Tiap bos punya nada dan tempo sendiri (`DOOM`). Fase diam-diam di Palung hanya berdetak.
+Semua disintesis dengan WebAudio, tanpa berkas audio. Saat bertarung ada lagu tema (`tema`, `LAGU`): D minor, 32 birama, dibawakan berbeda di tiap zona (`ZT`). Antargelombang lagunya mengecil jadi petikan dan bas, lalu drum dan melodi masuk lagi saat musuh datang. Combo di atas 5 menambah oktaf. Lagu bos memakai dasar seram di bawah ini ditambah melodi dan drum (`KAIT`). Nada tusukan naik mengikuti tangga nada lagunya. Musik bos harus **seram**: hening sebentar, dengung rendah, detak, nada sumbang, jeritan, dan makin cepat saat darah bos menipis. Tiap bos punya nada dan tempo sendiri (`DOOM`). Fase diam-diam di Palung hanya berdetak.
 
 ## Nama pemain
 
