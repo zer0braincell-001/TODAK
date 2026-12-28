@@ -79,11 +79,12 @@ Bot tahu posisi semua musuh, jadi tidak pernah tertipu umpan palsu. Pakai angkan
 
 Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`). Tanpa atribut itu semua berjalan seperti versi utama, dan `uji/semua.cjs` memang ditulis untuk versi utama: di cabang ini, uji salinan yang atributnya dihapus lewat `GAME=/jalur/salinan`.
 
-- `SELAM`: sepuluh gelombang pertama (gelombang setara, kedalaman, isi). Setelah itu `selamTide` mengacak zona dan aturan tiap 3 gelombang, bos tiap 6 gelombang.
+- `SELAM`: sepuluh gelombang pertama (gelombang setara, kedalaman, isi). Gelombang 11-19 lewat Laut Senja, Tengah Malam, dan Palung lagi (3 gelombang per zona, aturan acak, bos di 13 dan 16). Mulai 21 `selamTide` mengacak zona dan aturan, bos tiap 6 gelombang.
 - `G.selam` berjalan di atas `G.tide`, jadi aturan tanpa ujung ikut berlaku. `tideBaru(n)` menggantikan `n % 5 === 1`.
 - `startHint` / `hinter` / `endHint`: petunjuk sambil main di gelombang 1, memakai panel latihan yang sama.
 - `IKLAN.tonton(selesai)`: satu-satunya tempat iklan. Sekarang kartu contoh; nanti diganti panggilan SDK.
 - Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`). Rekor Endless tide tidak disentuh.
 - `audio()` menunggu sentuhan pertama, karena permainan mulai tanpa sentuhan.
-- Titik simpan: `TITIK` (gelombang 3, 7, 9, 11) dan `simpanTitik`. Disimpan di `todak.selam.cp` lengkap dengan talent, mutiara, dan skor; `dariTitik()` memulainya lagi dengan hati penuh. Titik yang lebih dalam tidak tertimpa oleh permainan baru dari awal. Sesudah gelombang 11 tidak ada titik lagi supaya rekor kedalaman tetap berarti.
+- Titik simpan: `TITIK` (gelombang 3, 7, 9, 11, 14, 17, 20) dan `simpanTitik`. Disimpan di `todak.selam.cp` lengkap dengan talent, mutiara, dan skor; `dariTitik()` memulainya lagi dengan hati penuh. Titik yang lebih dalam tidak tertimpa oleh permainan baru dari awal.
+- Tamat: gelombang 20 (`TAMAT`) Leviathan. `tamat()` menghapus `cp` dan menyimpan `todak.selam.bebas`, yaitu awal endless di gelombang 21 dengan talent saat menang. Endless tanpa titik simpan supaya rekor tetap berarti. Setelah pernah tamat, tombol Main membuka `#tujuan`.
 - Halaman awal: `menuTodak` dan `santai` membuat ikan berenang lurus santai. Di versi utama ikannya masih berputar melingkar.

@@ -57,3 +57,5 @@ Diukur dengan bot yang reaksinya telat 0,3 detik, 40 permainan dipercepat per ve
 Tumbangnya sekarang tersebar di gelombang 3 sampai 11. Lamanya belum banyak bertambah. Rasa main, HP asli, dan suara belum diuji.
 
 Pemilik minta titik simpan supaya mati di tengah tidak mengulang dari nol. Bot sampai ke Palung (gelombang 9) dalam nilai tengah sekitar 5 menit, tanpa titik simpan sekitar 10 menit (12 percobaan per cara, termasuk semua kematian).
+
+Pemilik mempertanyakan endless yang tidak ada titik simpan dan tidak ada akhirnya, lalu memilih: tamat di Leviathan (gelombang 20) dengan titik simpan tiap 3 gelombang, endless jadi bonus. Bot yang tahu semua posisi musuh menamatkan 9 dari 9 percobaan, 6-11 menit, paling banyak 6 kali mati. Untuk manusia belum diuji.
