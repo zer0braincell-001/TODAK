@@ -2,15 +2,15 @@
 <html lang="id" data-portal>
 <head>
 <meta charset="utf-8">
-<title>Todak</title>
+<title>Swordfin</title>
 <meta name="description" content="Game piksel di laut. Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://todak-fish.vercel.app/"><meta property="og:image" content="https://todak-fish.vercel.app/pratinjau.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo Todak di atas bangkai kapal"><meta property="og:locale" content="id_ID"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Todak"><meta property="og:description" content="Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://todak-fish.vercel.app/"><meta property="og:image" content="https://todak-fish.vercel.app/pratinjau.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo Todak di atas bangkai kapal"><meta property="og:locale" content="id_ID"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Swordfin"><meta property="og:description" content="Jadi ikan todak, selami empat zona, dan rebut lagi cahaya yang ditelan Leviathan.">
 <meta name="theme-color" content="#07293d">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Todak"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Swordfin"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png"><link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>
+<style>*{font-variant-ligatures:none}#tujuan .row{row-gap:16px}
 @font-face{font-family:"Pixelify Sans";font-weight:400;src:url(pixelify-400.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF,U+2000-206F}
 @font-face{font-family:"Pixelify Sans";font-weight:600 700;src:url(pixelify-700.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF,U+2000-206F}
 /* angka 5 di Pixelify mirip huruf S, jadi angka memakai Jersey 15 */
@@ -52,6 +52,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 <style>
 #menu{align-content:space-between;padding:clamp(12px,6cqh,56px) 16px clamp(10px,3cqh,26px);gap:8px}
 #logo{--w:min(78cqw,135cqh,820px);width:var(--w);display:grid;grid-template-columns:72fr 172fr;gap:2.4%;align-items:center}#logo img{width:100%;height:auto}#logo img:first-child{animation:apung 3.6s ease-in-out infinite}
+[data-portal] #logo,[data-portal] #mulai>div{grid-template-columns:72fr 271fr}[data-portal] #logo{--w:min(84cqw,176cqh,960px)}
 @keyframes apung{50%{transform:translateY(-5%) rotate(-2deg)}}@media (prefers-reduced-motion:reduce){#logo img{animation:none!important}}
 #menu .tag{font-size:20px;color:#fff;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 .ver{position:absolute;left:14px;top:12px;font-size:16px;line-height:1;color:#fff;background:var(--ink);padding:7px 10px}
@@ -68,14 +69,14 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 #me em{position:absolute;right:-6px;top:-14px;background:var(--coral);color:#fff;font-style:normal;font-size:15px;line-height:1;padding:6px 9px}
 #menu .ver{left:8px;top:58px;font-size:14px;padding:5px 9px}
 @container stage (max-height:460px){#menu{padding-top:10px;padding-bottom:9px}#menu .go{min-height:48px;padding:6px 32px;font-size:22px}.rak{--m:min(48px,5.6cqw,11cqh);gap:2px 5px}#me{padding:6px 10px 6px 14px;gap:0 16px}.siapa b{font-size:19px}.siapa small{font-size:14px}}
-@container stage (max-width:700px){#logo{--w:min(56cqw,122cqh)}#menu .ver{display:none}.siapa{max-width:104px}.siapa b{font-size:16px}.siapa small{font-size:13px}#me{gap:0 10px;padding:6px 8px 6px 10px}.rak{gap:3px;--m:min(5.6cqw,34px)}}
-@container stage (max-height:460px){#menu .tag{display:none}#logo{--w:min(64cqw,128cqh)}}
+@container stage (max-width:700px){#logo{--w:min(56cqw,122cqh)}[data-portal] #logo{--w:min(62cqw,150cqh)}#menu .ver{display:none}.siapa{max-width:104px}.siapa b{font-size:16px}.siapa small{font-size:13px}#me{gap:0 10px;padding:6px 8px 6px 10px}.rak{gap:3px;--m:min(5.6cqw,34px)}}
+@container stage (max-height:460px){#menu .tag{display:none}#logo{--w:min(64cqw,128cqh)}[data-portal] #logo{--w:min(64cqw,150cqh)}#menu:has(.sisi) .ver{display:none}}
 </style>
 <section id="menu" class="lay">
-  <div class="top"><div id="logo"><img src="sprites/logo.png" width="72" height="72" alt=""><img src="sprites/judul.png" width="172" height="58" alt="Todak"></div><p class="tag">Ikan paruh pedang lawan seisi laut</p></div>
-  <div class="row"><button class="go" id="start">Main</button><button class="alt" id="awalM" hidden>Dari awal</button><button class="go blue" id="taleO">Cerita</button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button></div>
+  <div class="top"><div id="logo"><img src="sprites/logo.png" width="72" height="72" alt=""><img class="jd" src="sprites/judul_portal.png" width="271" height="58" alt="Swordfin"></div><p class="tag">Ikan paruh pedang lawan seisi laut</p></div>
+  <div class="row"><button class="go" id="start">Main</button><button class="go blue" id="harianM" hidden></button><button class="go blue" id="bookO">Buku laut<em id="bookNew" hidden></em></button></div>
   <button id="me" aria-label="Kartu pemain dan lencana"></button>
-  <p id="galat" role="alert" hidden></p><button class="alt" id="tutO">Latihan</button><span class="ver"></span>
+  <p id="galat" role="alert" hidden></p><div class="sisi kiri"><button class="alt" id="tutO">Latihan</button><button class="alt" id="taleO">Cerita</button><button class="alt" id="bhs">English</button></div><div class="sisi kanan"><button class="alt" id="papanM" hidden>Peringkat</button><button class="alt" id="awalM" hidden>Dari awal</button></div><span class="ver"></span>
 </section>
 
 <style>
@@ -120,7 +121,7 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 </style>
 <section id="pick" class="lay veil" hidden><h2 id="pickT">Pilih satu</h2><p id="pickP"></p><div id="cards"></div></section>
 <section id="stop" class="lay veil" hidden><h2>Jeda</h2><ul id="have"></ul><div class="row"><button class="go" id="resume">Lanjut</button><button class="alt" id="quit">Kembali ke menu</button></div><span class="ver"></span></section>
-<section id="end" class="lay veil" hidden><h2 id="endT"></h2><p id="endP"></p><ul id="endL"></ul><div class="row"><button class="go" id="again">Main lagi</button><button class="go blue" id="lanjut" hidden>Lanjut dari sini<small>Tonton iklan, sekali saja</small></button><button class="alt" id="awal" hidden>Dari awal</button><button class="alt" id="other">Ganti kedalaman</button><button class="alt" id="cont" hidden>Lanjut ke Endless tide</button></div></section>
+<section id="end" class="lay veil" hidden><h2 id="endT"></h2><p id="endP"></p><ul id="endL"></ul><div class="row"><button class="go" id="again">Main lagi</button><button class="go blue" id="lanjut" hidden>Lanjut dari sini<small>Tonton iklan, sekali saja</small></button><button class="alt" id="awal" hidden>Dari awal</button><button class="alt" id="papanE" hidden>Peringkat</button><button class="alt" id="other">Ganti kedalaman</button><button class="alt" id="cont" hidden>Lanjut ke Endless tide</button></div></section>
 
 <style>
 #toast{position:absolute;left:16px;bottom:64px;z-index:2;width:310px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;align-items:center;background:var(--ink);padding:8px 14px 8px 10px;pointer-events:none}
@@ -251,9 +252,9 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 @container stage (max-height:430px){#pasang{padding:6px 10px}#pasang>div{width:min(660px,100%);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 16px;padding:9px 16px 10px}#pasang h2{font-size:21px}#pasang .row{grid-row:1;grid-column:2}#pasang .go,#pasang .alt{font-size:17px;min-height:40px;padding:4px 18px;margin:0 4px 6px}#pasangI,#pasangA,#pasangD{grid-column:1/3;gap:5px}#pasang p,#pasang li{font-size:15px;line-height:1.25}#pasang ol{gap:3px}}
 </style>
 <section id="pasang" role="dialog" aria-labelledby="pasangT" hidden><div><h2 id="pasangT">Main layar penuh</h2>
-<div id="pasangI"><p>Safari di iPhone tidak bisa layar penuh, tapi ikon di Layar Utama bisa:</p><ol><li>Pencet <b>Bagikan</b> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8H4v10h12V8h-2M10 13V2M6.5 5.5 10 2l3.5 3.5"/></svg>. Kalau tidak kelihatan, cari di menu titik tiga.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Buka Todak dari ikon itu.</li></ol><p>Pasang dulu sebelum main, karena progresnya terpisah dari Safari.</p></div>
+<div id="pasangI"><p>Safari di iPhone tidak bisa layar penuh, tapi ikon di Layar Utama bisa:</p><ol><li>Pencet <b>Bagikan</b> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8H4v10h12V8h-2M10 13V2M6.5 5.5 10 2l3.5 3.5"/></svg>. Kalau tidak kelihatan, cari di menu titik tiga.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Buka Swordfin dari ikon itu.</li></ol><p>Pasang dulu sebelum main, karena progresnya terpisah dari Safari.</p></div>
 <div id="pasangA"><p id="pasangW"></p></div>
-<div class="row"><button class="alt" id="pasangB" hidden>Pasang Todak</button><button class="go" id="pasangX">Main di sini saja</button></div><p id="pasangD"></p></div></section>
+<div class="row"><button class="alt" id="pasangB" hidden>Pasang Swordfin</button><button class="go" id="pasangX">Main di sini saja</button></div><p id="pasangD"></p></div></section>
 <style>
 #mulai{position:absolute;inset:0;z-index:9;cursor:pointer;display:grid;place-items:center;align-content:center;gap:clamp(12px,5cqh,30px);background:radial-gradient(ellipse at 50% 45%,rgba(12,74,107,.1),rgba(5,20,36,.8) 85%);transition:opacity .25s}#mulai.pergi{opacity:0}#stage:has(#mulai:not([hidden])) :is(#menu,.sys){visibility:hidden}
 #mulai>div{width:min(76cqw,170cqh);display:grid;grid-template-columns:72fr 172fr;gap:2.4%;align-items:center}#mulai img{width:100%;height:auto}#mulai img:first-child{animation:apung 3.6s ease-in-out infinite}
@@ -262,12 +263,22 @@ p{margin:0;max-width:46ch;text-wrap:balance}
 </style>
 <style>
 .go:has(small){display:grid;justify-items:center;line-height:1.1;padding-inline:26px}.go small{font-weight:400;font-size:14px;line-height:1.2}
+.go.merah{background:#ff9aa6;box-shadow:0 6px 0 var(--coral),0 0 0 4px var(--ink),0 10px 0 4px var(--ink)}
+.sisi{position:absolute;top:8px;display:grid;gap:6px;justify-items:start}.sisi.kiri{left:8px}.sisi.kanan{right:8px;top:58px;justify-items:end}.sisi .alt{font-size:16px;padding:6px 14px;min-height:38px}#menu .sisi #tutO{position:static}#menu:has(.sisi) .ver{top:auto;bottom:8px}
+#papan{align-content:stretch;grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;gap:10px;z-index:9}#papan header{width:min(720px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px}#papan h2{font-size:clamp(22px,7cqh,34px)}#papan .tab{display:flex;gap:6px}#papan [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#papanL{list-style:none;margin:0;padding:0;width:min(720px,100%);overflow:auto;touch-action:pan-y;align-self:stretch;text-align:left}#papanL li{display:grid;grid-template-columns:3em minmax(0,1fr) auto 6.5em;gap:12px;padding:6px 14px;background:rgba(16,32,63,.86);margin-bottom:3px}#papanL li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#papanL li span:nth-child(n+3){text-align:right}#papanL li:nth-child(-n+3) span:first-child{color:var(--gold)}#papanL .aku{background:var(--gold);color:var(--ink)}#papanP:empty{display:none}
 #iklan{position:absolute;inset:0;z-index:12;background:#061222;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center}#iklan b{font-size:28px;color:var(--gold)}#iklan i{font-style:normal;font-size:54px;line-height:1}
 </style>
-<section id="tujuan" class="lay veil" hidden><h2>Mau menyelam dari mana?</h2><div class="row"><button class="go" id="tCp"></button><button class="go blue" id="tBebas"></button><button class="go blue" id="tAwal">Dari awal<small>12 m, talent kosong</small></button></div><button class="alt" id="tX" style="margin-top:8px">Kembali</button></section>
+<section id="tujuan" class="lay veil" hidden><h2>Mau menyelam dari mana?</h2><div class="row"><button class="go" id="tCp"></button><button class="go blue" id="tBebas"></button><button class="go blue" id="tAwal">Dari awal<small>12 m, talent kosong</small></button><button class="go merah" id="tArus" hidden></button></div><button class="alt" id="tX" style="margin-top:8px">Kembali</button></section>
+<section id="papan" class="lay veil" hidden><header><h2>Peringkat</h2><div class="tab"><button class="alt" data-p="harian">Hari ini</button><button class="alt" data-p="endless">Sepanjang masa</button></div><button class="alt" id="papanX">Tutup</button></header><ol id="papanL"></ol><p id="papanP" role="status"></p><button class="go" id="papanI">Ikut peringkat<small>Nama dan skormu terlihat semua orang</small></button></section>
 <section id="iklan" role="status" hidden><b>Tempat iklan</b><p>Nanti iklan dari portal diputar di sini.</p><i id="iklanN">3</i></section>
-<section id="mulai" role="button" tabindex="0" hidden><div><img src="sprites/logo.png" width="72" height="72" alt=""><img src="sprites/judul.png" width="172" height="58" alt="Todak"></div><b>Sentuh untuk mulai</b><span>Miringkan HP ke samping</span></section>
+<section id="mulai" role="button" tabindex="0" hidden><div><img src="sprites/logo.png" width="72" height="72" alt=""><img class="jd" src="sprites/judul_portal.png" width="271" height="58" alt="Swordfin"></div><b>Sentuh untuk mulai</b><span>Miringkan HP ke samping</span></section>
 </div>
-<script src="game.js"></script>
+<script>
+// Versi portal punya dua bahasa. Bawaannya mengikuti bahasa browser; pilihan pemain disimpan. game.en.js dibuat oleh alat/inggris.mjs.
+{ const h = document.documentElement; let b = null; try { b = localStorage.getItem("todak.bahasa"); } catch {}
+  b = !h.hasAttribute("data-portal") ? "id" : b === "id" || b === "en" ? b : /^(id|ms)\b/i.test(navigator.language) ? "id" : "en"; h.lang = b;
+  const s = document.createElement("script"); s.async = false; s.src = b === "en" ? "game.en.js" : "game.js"; document.body.append(s); }
+</script>
 </body>
 </html>

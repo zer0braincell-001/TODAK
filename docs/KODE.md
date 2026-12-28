@@ -82,9 +82,15 @@ Hanya menyala kalau `<html>` punya atribut `data-portal` (`PORTAL` di `game.js`)
 - `SELAM`: sepuluh gelombang pertama (gelombang setara, kedalaman, isi). Gelombang 11-19 lewat Laut Senja, Tengah Malam, dan Palung lagi (3 gelombang per zona, aturan acak, bos di 13 dan 16). Mulai 21 `selamTide` mengacak zona dan aturan, bos tiap 6 gelombang.
 - `G.selam` berjalan di atas `G.tide`, jadi aturan tanpa ujung ikut berlaku. `tideBaru(n)` menggantikan `n % 5 === 1`.
 - `startHint` / `hinter` / `endHint`: petunjuk sambil main di gelombang 1, memakai panel latihan yang sama.
-- `IKLAN.tonton(selesai)`: satu-satunya tempat iklan. Sekarang kartu contoh; nanti diganti panggilan SDK.
+- `IKLAN`: satu-satunya tempat iklan. `ada()` menentukan tombolnya muncul atau tidak; sekarang salah, kecuali alamatnya dibuka dengan `?iklan` (kartu contoh). Nanti `ada` dan `tonton(selesai)` diganti panggilan SDK.
 - Simpanan baru: `todak.selam` (`n`, `deep`, `wave`, `score`). Rekor Endless tide tidak disentuh.
 - `audio()` menunggu sentuhan pertama, karena permainan mulai tanpa sentuhan.
 - Titik simpan: `TITIK` (gelombang 3, 7, 9, 11, 14, 17, 20) dan `simpanTitik`. Disimpan di `todak.selam.cp` lengkap dengan talent, mutiara, dan skor; `dariTitik()` memulainya lagi dengan hati penuh. Titik yang lebih dalam tidak tertimpa oleh permainan baru dari awal.
 - Tamat: gelombang 20 (`TAMAT`) Leviathan. `tamat()` menghapus `cp` dan menyimpan `todak.selam.bebas`, yaitu awal endless di gelombang 21 dengan talent saat menang. Endless tanpa titik simpan supaya rekor tetap berarti. Setelah pernah tamat, tombol Main membuka `#tujuan`.
+- Nama di versi portal: **Swordfin** (dipilih pemilik). Logonya `sprites/judul_portal.png`, dari fungsi `judul()` di `todak.px.js`. Kunci simpanan tetap `todak.*`.
+- Selam harian: `harian()`, `G.harian` berisi tanggal UTC (berganti jam 07.00 WIB). `acakDari(kunci)` membuat zona, aturan, isi gelombang, dua talent awal, dan tawaran talent sama untuk semua orang. Letak munculnya musuh tetap acak. Tanpa titik simpan dan tanpa tamat. Hitungan hari dan hasil terbaik di `todak.selam.hari`.
+- Arus (mode susah): terbuka satu tingkat tiap tamat, sampai 5 (`SB.arus`, `G.arus`). Tiap tingkat musuh 6% lebih cepat, satu musuh tambahan per gelombang, darah bos +25%; mulai arus 3 darah musuh biasa +1. Endless selalu arus 0 supaya rekornya sebanding.
+- Papan peringkat: tampilannya `#papan` di game, servernya folder `papan/` (lihat README di sana). Mati selama `data-papan` kosong. Tidak ada yang dikirim sebelum pemain memencet "Ikut peringkat" (`SB.ikut`).
+- Bahasa Inggris: `game.en.js` dibuat dari `game.js` dan kamus `alat/en.txt` oleh `node alat/inggris.mjs`. **Jalankan lagi setiap kali `game.js` atau teks di `index.html` berubah**; alat itu menolak kalau ada teks yang belum ada di kamus. Bahasa awal mengikuti browser, pilihan pemain di `todak.bahasa`.
+- Ligatur huruf dimatikan di CSS, karena "fi" di Pixelify Sans terbaca seperti "A".
 - Halaman awal: `menuTodak` dan `santai` membuat ikan berenang lurus santai. Di versi utama ikannya masih berputar melingkar.

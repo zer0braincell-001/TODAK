@@ -9,6 +9,7 @@ const angDiff = (a, b) => ((a - b + PI * 5) % TAU) - PI;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 // Versi portal (CrazyGames dan sejenisnya): menyala hanya kalau <html> punya atribut data-portal. Tanpa atribut itu game berjalan persis seperti biasa.
 const PORTAL = document.documentElement.hasAttribute("data-portal"), TOPWIN = (() => { try { return self === top; } catch { return false; } })();
+if (!PORTAL) { document.title = "Todak"; for (const i of document.querySelectorAll(".jd")) Object.assign(i, { src: "sprites/judul.png", width: 172, height: 58, alt: "Todak" }); }
 const cv = $("c"); let g = cv.getContext("2d"); // g dialihkan sebentar ke kanvas klip di buku
 let VW = 320, VH = 200, Z = 3;
 // Panggung selalu landscape. HP yang dipegang tegak: panggung diputar 90 derajat, tinggal miringkan HP-nya.
@@ -78,16 +79,27 @@ const SELAM = [ // gelombang setara, kedalaman, isi (Palung diisi startPalung)
   [11, 1100, "sungut piranha*3 sungut*2 belut viper"], [12, 1500, "belut sungut*3 piranha*4 belut viper*2 buntal"], [16, 2600, ""], [17, 3400, ""],
 ], SELAM_N = SELAM.length, TENANG = { mod: "tenang", a: 0 };
 const isi = (s) => s.split(" ").filter(Boolean).flatMap((x) => { const [k, n] = x.split("*"); return Array(+n || 1).fill(k); });
+// Angka acak yang sama untuk semua orang kalau kuncinya sama; dipakai Selam harian.
+function acakDari(kunci) { let h = 2166136261; for (const c of String(kunci)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const hariIni = () => new Date().toISOString().slice(0, 10); // hari berganti jam 00.00 UTC di seluruh dunia
+// Selam harian: tiap 3 gelombang satu pasang, dimulai Terumbu dan Laut Senja, selebihnya diacak dari tanggalnya. Bos tiap 6 gelombang.
+function harianTide(n) {
+  const i = floor((n - 1) / 3);
+  while (G.tides.length <= i) { const k = G.tides.length, p = G.tides[k - 1], q = acakDari(G.harian + ":" + k), dari = (L) => L[floor(q() * L.length)], z = k < 2 ? k : dari([1, 2, 3].filter((x) => x !== p.z)); G.tides.push({ z, mod: k ? dari(Object.keys(MODS).filter((m) => m !== "tenang" && m !== p.mod && (m !== "keruh" || z < 2))) : "tenang", a: q() * TAU, bos: k % 2 === 1 }); }
+  return G.tides[i];
+}
+const harianEff = (n) => { const T = harianTide(n); return T.z * 5 + [2, 3, T.bos && (T.z < 3 || n > 20) ? 5 : 4][(n - 1) % 3]; };
 const TAMAT = 20, LEVI = { z: 3, mod: "tenang", a: 0 };
 function selamTide(n) {
+  if (G.harian) return harianTide(n);
   if (n <= SELAM_N) return TENANG; if (n === TAMAT) return LEVI; const i = n < TAMAT ? floor((n - SELAM_N - 1) / 3) : 3 + floor((n - TAMAT - 1) / 3);
   while (G.tides.length <= i) { const k = G.tides.length, p = G.tides[k - 1] || { z: 3 }, z = k < 3 ? k + 1 : pick([1, 2, 3].filter((x) => x !== p.z)); G.tides.push({ z, mod: pick(Object.keys(MODS).filter((m) => m !== "tenang" && m !== p.mod && (m !== "keruh" || z < 2))), a: random() * TAU, bos: k < 3 ? k < 2 : k % 2 === 0 }); }
   return G.tides[i];
 }
 const selamKe = (n) => (n - (n > TAMAT ? TAMAT : SELAM_N) - 1) % 3; // urutan gelombang di dalam pasangnya
-const selamEff = (n) => { if (n <= SELAM_N) return SELAM[n - 1][0]; if (n === TAMAT) return 20; const T = selamTide(n); return T.z * 5 + [2, 3, T.bos ? 5 : 4][selamKe(n)]; };
+const selamEff = (n) => { if (G.harian) return harianEff(n); if (n <= SELAM_N) return SELAM[n - 1][0]; if (n === TAMAT) return 20; const T = selamTide(n); return T.z * 5 + [2, 3, T.bos ? 5 : 4][selamKe(n)]; };
 const selamDepth = (n) => (n < 1 ? 0 : n <= SELAM_N ? SELAM[n - 1][1] : SELAM[SELAM_N - 1][1] + (n - SELAM_N) * 450);
-const tideBaru = (n) => (G.selam ? n > SELAM_N && n !== TAMAT && selamKe(n) === 0 : G.tide && n % 5 === 1); // gelombang pertama dari pasang baru
+const tideBaru = (n) => (G.harian ? n > 1 && n % 3 === 1 : G.selam ? n > SELAM_N && n !== TAMAT && selamKe(n) === 0 : G.tide && n % 5 === 1); // gelombang pertama dari pasang baru
 function tideOf(n) {
   if (G.selam) return selamTide(n);
   const i = floor((n - 1) / 5); while (G.tides.length <= i) { const k = G.tides.length, p = G.tides[k - 1], z = k < 4 ? k : pick([0, 1, 2, 3].filter((x) => x !== p.z)); G.tides.push({ z, mod: k ? pick(Object.keys(MODS).filter((m) => m !== "tenang" && m !== p.mod && (m !== "keruh" || z < 2))) : "tenang", a: random() * TAU }); }
@@ -207,7 +219,7 @@ function music() {
 }
 
 // ---------------------------------------------------------------- keadaan
-const G = { mode: "menu", t: 0, wave: 0, score: 0, combo: 0, comboT: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, stage: 0, fade: 0, stop: 0, shake: 0, flash: 0, banner: null, clearT: 0, ups: {}, best: 0, endless: false, tent: [], clouds: [], bolts: [], lures: [], jt: 0, black: 0, dv: 0, out: 0, ph: null, noise: 0, phT: 0, red: 0, hearts: [], heard: null, tide: false, tides: [], newZone: 0, selam: false, hint: null };
+const G = { mode: "menu", t: 0, wave: 0, score: 0, combo: 0, comboT: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, stage: 0, fade: 0, stop: 0, shake: 0, flash: 0, banner: null, clearT: 0, ups: {}, best: 0, endless: false, tent: [], clouds: [], bolts: [], lures: [], jt: 0, black: 0, dv: 0, out: 0, ph: null, noise: 0, phT: 0, red: 0, hearts: [], heard: null, tide: false, tides: [], newZone: 0, selam: false, hint: null, harian: "", arus: 0 };
 try { G.best = +localStorage.getItem("todak.best") || 0; } catch {}
 const P = {}, CAM = { x: AW / 2, y: AH / 2 };
 const STAGES = ["arena_siang", "arena_senja", "arena_malam", "arena_palung"], DEEP = ["#0c4a6b", "#070c2c", "#07040f", "#030205"];
@@ -216,14 +228,16 @@ let ZB = { open: 0, seen: 0 }, TB = { wave: 0, score: 0 }; try { ZB = { ...ZB, .
 const saveZ = () => { try { localStorage.setItem("todak.zona", JSON.stringify(ZB)); localStorage.setItem("todak.tide", JSON.stringify(TB)); } catch {} };
 function openZone(z) { if (z > ZB.open) { ZB.open = z; G.newZone = z; saveZ(); } }
 // rekor mode Selam: n = berapa kali main
-let SB = { n: 0, deep: 0, wave: 0, score: 0, cp: null, bebas: null }; if (PORTAL) try { SB = { ...SB, ...JSON.parse(localStorage.getItem("todak.selam")) }; } catch {}
+let SB = { n: 0, deep: 0, wave: 0, score: 0, cp: null, bebas: null, arus: 0, hari: null, ikut: 0, pid: "" }; if (PORTAL) try { SB = { ...SB, ...JSON.parse(localStorage.getItem("todak.selam")) }; } catch {}
 const saveS = () => { try { localStorage.setItem("todak.selam", JSON.stringify(SB)); } catch {} };
 // Titik simpan: awal tiap zona atau pasang sampai Leviathan. Setelah tamat, SB.bebas menyimpan awal endless; endless sendiri tanpa titik simpan supaya rekor tetap berarti. Talent, mutiara, dan skor saat itu ikut tersimpan, hati selalu penuh.
+// Arus: tingkat susah yang terbuka setelah tamat. Tiap tingkat: musuh 6% lebih cepat, satu musuh tambahan per gelombang, darah bos 25% lebih banyak; mulai arus 3 darah musuh biasa ikut bertambah.
+const ARUS = 5;
 const TITIK = [3, 7, 9, 11, 14, 17, TAMAT];
-function simpanTitik(n) { if (!TITIK.includes(n) || n < (SB.cp?.wave || 0)) return; const baru = n > (SB.cp?.wave || 0); SB.cp = { ...G.save, hp: P.maxHp, lanjut: 0 }; saveS(); if (baru) pop("TERSIMPAN", P.x, P.y + 52, "huruf_gold", 2); }
-const namaTitik = (T) => { const n = T.wave, d = selamDepth(n).toLocaleString("id-ID") + " m"; return n === TAMAT ? "dari Leviathan" : n > SELAM_N ? "dari " + d : `dari ${["Terumbu", "Laut Senja", "Tengah Malam", "Palung"][floor((SELAM[n - 1][0] - 1) / 5)]}, ${d}`; };
-const titikKini = () => (G.wave > TAMAT || G.menang ? SB.bebas : SB.cp); // titik mulai lagi yang cocok dengan permainan barusan
-function tamat() { if (!SB.bebas || G.score >= SB.bebas.score) SB.bebas = { ...G.save, wave: TAMAT + 1, score: G.score, pearls: G.pearls, hp: P.maxHp, maxHp: P.maxHp, lanjut: 0 }; SB.cp = null; saveS(); }
+function simpanTitik(n) { if (G.harian || !TITIK.includes(n) || n < (SB.cp?.wave || 0)) return; const baru = n > (SB.cp?.wave || 0); SB.cp = { ...G.save, hp: P.maxHp, lanjut: 0 }; saveS(); if (baru) pop("TERSIMPAN", P.x, P.y + 52, "huruf_gold", 2); }
+const namaTitik = (T) => { const n = T.wave, d = selamDepth(n).toLocaleString("id-ID") + " m"; return T.arus ? `Arus ${T.arus}, ${d}` : n === TAMAT ? "dari Leviathan" : n > SELAM_N ? "dari " + d : `dari ${["Terumbu", "Laut Senja", "Tengah Malam", "Palung"][floor((SELAM[n - 1][0] - 1) / 5)]}, ${d}`; };
+const titikKini = () => (G.harian ? null : G.wave > TAMAT || G.menang ? SB.bebas : SB.cp); // titik mulai lagi yang cocok dengan permainan barusan
+function tamat() { if (!SB.bebas || G.score >= SB.bebas.score) SB.bebas = { ...G.save, wave: TAMAT + 1, score: G.score, pearls: G.pearls, hp: P.maxHp, maxHp: P.maxHp, lanjut: 0, arus: 0 }; SB.cp = null; SB.arus = max(SB.arus, min(ARUS, G.arus + 1)); saveS(); }
 const lvl = (k) => G.ups[k] || 0;
 function resetPlayer() { Object.assign(P, { x: AW / 2, y: AH / 2, vx: 0, vy: 0, a: 0, r: 8, hp: 4, maxHp: 4, ch: 2, re: 0, dash: 0, da: 0, inv: 0, grace: 0, shield: 0, freeT: 0, freeN: 0, dimT: 0, lite: 1, flare: 0, slow: 0, pals: [], guardT: 0, hit: new Set(), swim: 0, dead: 0 }); }
 resetPlayer();
@@ -240,12 +254,16 @@ const FOE = {
 };
 const BOSS = { martil: "HIU MARTIL!", raksasa: "CUMI RAKSASA!", martil_merah: "MARTIL MERAH!", sungut_raksasa: "SUNGUT RAKSASA!", leviathan: "LEVIATHAN" }, isBoss = (f) => f.k in BOSS;
 function waveList(m) {
-  if (G.selam) { if (m <= SELAM_N) return isi(SELAM[m - 1][2]); const L = zoneList(eff(m)); if (L[0] === "raksasa" && random() < 0.5) L[0] = "martil_merah"; return L; }
+  if (G.selam) {
+    const q = G.harian ? acakDari(G.harian + ":g" + m) : random; if (G.harian ? m === 6 : m <= SELAM_N) return tambahArus(isi(SELAM[m - 1][2]));
+    const L = zoneList(eff(m), q); if (L[0] === "raksasa" && q() < 0.5) L[0] = "martil_merah"; if (G.harian && !(L[0] in BOSS)) L.length = min(L.length, 6 + m); return tambahArus(L);
+  }
   const n = eff(m), L = zoneList(n); if (!G.tide || m <= 20) return L;
   // pasang lanjutan: tamu dari zona lain, dan bos pertama diganti kembarannya yang marah
   if (L[0] === "martil") L[0] = "martil_merah"; const z = zoneAt(n), guest = [["viper", "belut", "kerangka"], ["belut", "kepiting", "mutan"], ["kerangka", "mutan", "buntal"], []][z], c = min(5, 1 + floor((m - 16) / 5)); for (let i = 0; guest.length && i < c; i++) L.splice(1 + floor(random() * L.length), 0, pick(guest)); return L;
 }
-function zoneList(n) {
+function tambahArus(L) { const biasa = L.filter((k) => !(k in BOSS)); for (let i = 0; i < G.arus && biasa.length; i++) L.splice(1 + floor(random() * L.length), 0, pick(biasa)); return L; }
+function zoneList(n, acak = random) {
   if (n === 5) return ["martil", "piranha", "piranha", "buntal", "piranha"];
   if (n % 15 === 0) return ["sungut_raksasa", "belut", "piranha", "piranha", "viper", ...Array(floor((n - 15) / 5)).fill("belut")];
   if (n % 10 === 0) return ["raksasa", "viper", "piranha", "buntal", "piranha", ...Array(floor(max(0, n - 10) / 4)).fill("viper")];
@@ -255,14 +273,16 @@ function zoneList(n) {
   else if (n > 10) { const k = min(9, n - 10); add("piranha", 3 + k * 0.7); add("sungut", 3 + k); add("belut", 1.5 + k * 0.75); add("viper", 1 + k * 0.9); add("ubur", 2); add("cumi", k * 0.4); add("buntal", 1 + k * 0.5); }
   else { const k = n - 5; add("piranha", 7 + k * 2); add("viper", 1 + k * 1.3); add("ubur", 2 + k * 0.7); add("cumi", 1 + k * 0.8); add("buntal", 1 + k * 0.7); }
   const first = n === 11 ? "sungut" : n === 12 ? "belut" : n === 6 ? "viper" : n === 3 ? "buntal" : null; // perkenalkan musuh baru lebih dulu
-  return L.map((k, i) => [k === first ? -1 : i < 3 ? 0 : random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return L.map((k, i) => [k === first ? -1 : i < 3 ? 0 : acak(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 }
 function spot(far) { for (let i = 0; i < 80; i++) { const x = rnd(60, AW - 60), y = rnd(60, AH - 60); if (rim(x, y) > 24 && hypot(x - P.x, y - P.y) > far && !ROCKS.some(([a, b, r]) => hypot(a - x, b - y) < r + 18)) return [x, y]; } return P.x > AW / 2 ? [90, AH / 2] : [AW - 90, AH / 2]; }
 function spawn(k, x, y) {
-  const d = FOE[k], hpUp = k in BOSS ? 0 : (G.wave > 20 ? 1 + floor((G.wave - 20) / 15) : 0) + (mod() === "purba" ? 1 : 0);
+  const d = FOE[k], hpUp = k in BOSS ? 0 : (G.wave > 20 ? 1 + floor((G.wave - 20) / 15) : 0) + (mod() === "purba" ? 1 : 0) + (G.arus > 2 ? 1 : 0);
   const f = { k, x, y, vx: 0, vy: 0, a: atan2(P.y - y, P.x - x), r: d.r, hp: d.hp + hpUp, st: "idle", t: rnd(0.2, 1.2), swim: rnd(0, 4), fl: 0, seed: random() * TAU, side: random() < 0.5 ? 1 : -1 };
   if (isBoss(f)) { f.hp += G.wave > 20 ? 10 + (G.wave - 20) * 3 : 0; f.max = f.hp; f.st = "prowl"; f.t = 1.6; f.seq = 0; G.boss = f; if (k !== "leviathan") { SFX.roar(); shake(6); } }
-  if (G.selam && k === "martil") { f.hp = f.max = 15; f.ringan = true; } // bos pertama di versi portal: darah lebih sedikit, serudukan satu hati
+  if (G.selam && k === "martil") { f.hp = f.max = 15; f.ringan = true; }
+  // baris di atas: bos pertama versi portal lebih ringan, serudukannya satu hati
+  if (G.arus && isBoss(f)) f.hp = f.max = round(f.max * (1 + 0.25 * G.arus));
   unlock("m:" + k, k); G.foes.push(f); return f;
 }
 function startWave(n) {
@@ -271,19 +291,19 @@ function startWave(n) {
   for (const k in G.ups) for (let i = 1; i <= G.ups[k]; i++) unlock(`t:${k}:${i}`);
   G.ph = null; G.alarm = false; G.hearts = []; if (PALUNG(n)) startPalung(n);
   G.banner = { s: eff(n) === 20 ? "LEVIATHAN TIDUR" : tideBaru(n) && n > 1 ? MODS[mod()][0].toUpperCase() : G.ph ? "SSST, PELAN" : BOSS[G.queue[0]] || "GELOMBANG " + n, t: 2 }; SFX.wave();
-  P.ch = maxCh(); G.save = { selam: G.selam, lanjut: G.lanjut || 0, wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
+  P.ch = maxCh(); G.save = { selam: G.selam, harian: G.harian, arus: G.arus, lanjut: G.lanjut || 0, wave: n, score: G.score, pearls: G.pearls, ups: { ...G.ups }, hp: P.hp, maxHp: P.maxHp, tide: G.tide, tides: G.tides.map((t) => ({ ...t })), from: G.from || 0, tw: G.tw || 0 };
   if (G.selam && !DEMO) simpanTitik(n);
 }
-function newGame(from, tide, selam) {
-  if (selam) tide = true; audio(); resetPlayer(); Object.assign(G, { menang: false, selam: !!(from ? from.selam : selam), lanjut: from?.lanjut || 0, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
+function newGame(from, tide, selam, harian = "", arus = 0) {
+  if (selam) tide = true; audio(); resetPlayer(); Object.assign(G, { menang: false, selam: !!(from ? from.selam : selam), harian: from ? from.harian || "" : harian, arus: from ? from.arus || 0 : arus, lanjut: from?.lanjut || 0, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, picks: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], boss: null, ups: {}, tide: !!tide, tides: [], tw: 0, medals: [], newZone: 0, clouds: [], bolts: [], jt: 0 });
   if (from) { Object.assign(G, { score: from.score, pearls: from.pearls, ups: { ...from.ups }, tide: !!from.tide, tides: from.tides || [], from: from.from || 0, tw: from.tw || 0 }); P.hp = from.hp; P.maxHp = from.maxHp; }
   if (!from && !tide && !MAIN.tut) return startTut();
-  G.tut = null; show(null); startWave(from ? from.wave : 1); pals(); if (G.selam && !from && !MAIN.tut) startHint();
+  G.tut = null; show(null); if (G.harian && !from) { const q = acakDari(G.harian + ":mulai"), L = UPK.filter((k) => !UPS[k][3]).map((k) => [q(), k]).sort((a, b) => a[0] - b[0]); take(L[0][1]); take(L[1][1]); } startWave(from ? from.wave : 1); pals(); if (G.selam && !from && !MAIN.tut) startHint(); else if (G.arus && !from) G.banner = { s: "ARUS " + G.arus, t: 2 };
 }
 // pindah zona: todak menyelam, layar gelap, lalu dasar laut baru muncul
 function dive(n) { G.mode = "dive"; G.dv = 0; G.next = n; G.d0 = depthOf(G.wave); P.vx = P.vy = P.dash = 0; G.gems = []; G.clouds = []; G.fx = []; G.parts = []; SFX.dive(); show("dive"); }
 // jalan pintas: talent acak setara perjalanan normal, sisanya dipilih sendiri
-function skip(z) { audio(); resetPlayer(); Object.assign(G, { selam: false, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, ups: {}, tide: false, tides: [], newZone: 0, clouds: [], bolts: [], tent: [], lures: [], ph: null, hearts: [], wave: z * 5, picks: 4, save: null, tw: 0, medals: [] });
+function skip(z) { audio(); resetPlayer(); Object.assign(G, { selam: false, harian: "", arus: 0, hint: null, mode: "play", score: 0, combo: 0, pearls: 0, foes: [], shots: [], gems: [], fx: [], parts: [], pops: [], marks: [], queue: [], boss: null, ups: {}, tide: false, tides: [], newZone: 0, clouds: [], bolts: [], tent: [], lures: [], ph: null, hearts: [], wave: z * 5, picks: 4, save: null, tw: 0, medals: [] });
   if (z > 1) for (let i = 0; i < (z > 2 ? 10 : 5); i++) take(pick(UPK.filter((k) => !UPS[k][3] && lvl(k) < (z > 2 ? 3 : 2))));
   offer();
 }
@@ -478,7 +498,7 @@ function menuTodak(dt) {
 function foe(f, dt) {
   if (PORTAL && !DEMO && G.mode === "menu" && f.k !== "ubur") return santai(f, dt);
   if (f.hold) { f.swim += dt * 6; f.fl = max(0, f.fl - dt); f.vx = f.vy = 0; return; } // dipakai klip buku
-  const dx = P.x - f.x, dy = P.y - f.y, l = hypot(dx, dy) || 1, to = atan2(dy, dx), hot = G.mode === "play" && !P.dead, quick = (1 + min(0.55, G.wave * 0.03)) * (lvl("mata") ? 1.08 : 1) * (mod() === "merah" ? 1.18 : 1);
+  const dx = P.x - f.x, dy = P.y - f.y, l = hypot(dx, dy) || 1, to = atan2(dy, dx), hot = G.mode === "play" && !P.dead, quick = (1 + 0.06 * G.arus) * (1 + min(0.55, G.wave * 0.03)) * (lvl("mata") ? 1.08 : 1) * (mod() === "merah" ? 1.18 : 1);
   f.t -= dt; f.fl = max(0, f.fl - dt);
   if (G.t < (f.para || 0) && !isBoss(f)) { f.t += dt; f.vx *= 0.85; f.vy *= 0.85; f.x += f.vx * dt; f.y += f.vy * dt; contain(f, 14); return; }
   if (G.scare > 0 && f !== G.sucker && !isBoss(f) && f.k !== "ubur" && f.st !== "lunge" && f.st !== "ball" && f.st !== "big" && l < 150) {
@@ -733,7 +753,7 @@ const LSEG = 17, LWEAK = [2, 5, 8, 11, 14], ring = (a) => [AW / 2 + cos(a) * 206
 function spawnLevi() {
   const a0 = atan2(AH / 2 - P.y, AW / 2 - P.x) + PI * 0.15, f = spawn("leviathan", ...ring(a0)); f.segs = []; let a = a0, [x, y] = ring(a0);
   for (let i = 0; i < LSEG; i++) { let nx, ny; do { a -= 0.01; [nx, ny] = ring(a); } while (hypot(nx - x, ny - y) < (i ? 23 : 34)); x = nx; y = ny; f.segs.push({ x, y, a: 0, weak: LWEAK.includes(i), hp: LWEAK.includes(i) ? 8 : 0, fl: 0 }); }
-  f.a = a0 + PI / 2; f.hp = f.max = 8 * LWEAK.length + 24 + (G.wave > 20 ? 10 + G.wave - 20 : 0); f.st = "tidur"; f.seq = 0; f.ang = a0; chain(f);
+  f.a = a0 + PI / 2; f.hp = f.max = 8 * LWEAK.length + 24 + 8 * G.arus + (G.wave > 20 ? 10 + G.wave - 20 : 0); f.st = "tidur"; f.seq = 0; f.ang = a0; chain(f);
 }
 function chain(f) { let px = f.x - cos(f.a) * 12, py = f.y - sin(f.a) * 12; f.segs.forEach((s, i) => { const d = i ? 23 : 22, dx = px - s.x, dy = py - s.y, l = hypot(dx, dy) || 1; s.x = px - dx / l * d; s.y = py - dy / l * d; s.a = atan2(dy, dx); px = s.x; py = s.y; }); }
 const weakLeft = (f) => f.segs.filter((s) => s.weak && s.hp > 0);
@@ -791,7 +811,7 @@ function director(dt) {
   if (!G.queue.length && !G.foes.length && !G.marks.length) {
     if (!G.clearT) { G.clearT = 0.001; G.ph = null; G.hearts = []; G.shots = []; G.tent = []; G.black = 0; G.banner = { s: "BERSIH!", t: 1.3 }; cleared(); }
     G.clearT += dt;
-    if (G.clearT > 1.5) { G.clearT = 0; for (const p of G.gems) gain(); G.gems = []; if (!G.tide && G.wave % 5 === 0) openZone(stageOf(G.wave) + 1); if (G.wave === 20 && !G.tide) tell("tamat", () => gameOver(true)); else if (G.selam && G.wave === TAMAT) { const baru = !SB.bebas; tamat(); baru ? tell("tamat", () => gameOver(true), true) : gameOver(true); } else offer(); }
+    if (G.clearT > 1.5) { G.clearT = 0; for (const p of G.gems) gain(); G.gems = []; if (!G.tide && G.wave % 5 === 0) openZone(stageOf(G.wave) + 1); if (G.wave === 20 && !G.tide) tell("tamat", () => gameOver(true)); else if (G.selam && !G.harian && G.wave === TAMAT) { const baru = !SB.bebas; tamat(); baru ? tell("tamat", () => gameOver(true), true) : gameOver(true); } else offer(); }
   }
 }
 function gain() { G.pearls++; G.score += 5; if (!lvl("lapar") && G.pearls % PEARLS === 0 && P.hp < P.maxHp) { P.hp++; SFX.heal(); pop("+1", P.x, P.y - 20, "huruf_red", 2); } }
@@ -817,12 +837,13 @@ const UPS = {
 };
 const UPK = Object.keys(UPS), icon = (k) => `<i style="background-position:${UPK.indexOf(k) / (UPK.length - 1) * 100}% 0"></i>`;
 function offer() {
-  const open = UPK.filter((k) => !UPS[k][3] && lvl(k) < 3).sort(() => random() - 0.5), fresh = open.filter((k) => !lvl(k)), pool = [];
+  const q = G.harian ? acakDari(`${G.harian}:t${G.wave}:${G.picks}`) : random, W = {}; for (const k of UPK) W[k] = q(); // di Selam harian semua orang ditawari talent dengan urutan yang sama
+  const open = UPK.filter((k) => !UPS[k][3] && lvl(k) < 3).sort((a, b) => W[a] - W[b]), fresh = open.filter((k) => !lvl(k)), pool = [];
   if (fresh.length) pool.push(fresh[0]); // selalu ada satu yang belum pernah diambil
   for (const k of open) if (pool.length < 3 && !pool.includes(k)) pool.push(k);
-  const curse = UPK.filter((k) => UPS[k][3] && !lvl(k)); if (G.wave >= (G.selam ? 7 : 10) && curse.length && random() < 0.75) { if (pool.length > 2) pool.pop(); pool.push(pick(curse)); }
+  const curse = UPK.filter((k) => UPS[k][3] && !lvl(k)); if (G.wave >= (G.selam ? 7 : 10) && curse.length && q() < 0.75) { if (pool.length > 2) pool.pop(); pool.push(curse.sort((a, b) => W[a] - W[b])[0]); }
   if (!pool.length) return go(G.wave + 1);
-  pool.sort(() => random() - 0.5);
+  pool.sort((a, b) => (W[a] * 97) % 1 - (W[b] * 97) % 1);
   G.mode = "pick"; $("cards").innerHTML = pool.map((k) => `<button data-k="${k}"${UPS[k][3] ? ' class="kutuk"' : ""}>${icon(k)}<b>${UPS[k][0]}</b><span>${UPS[k][2][lvl(k)]}</span><small>${UPS[k][1]}${UPS[k][3] ? "" : lvl(k) ? ", tingkat " + (lvl(k) + 1) : ", baru"}</small></button>`).join("");
   $("pickT").textContent = G.picks ? `Pilih talent, sisa ${G.picks}` : "Pilih satu"; { const n = G.wave + 1, t = !G.picks && tideBaru(n) ? MODS[tideOf(n).mod] : null; $("pickP").textContent = G.newZone ? ZNAME[G.newZone] + " terbuka! Mulai sekarang kamu bisa berangkat dari sana." : t ? `Pasang berikutnya: ${t[0]}. ${t[1]}` : ""; G.newZone = 0; } show("pick"); IN.joy = null; const at = performance.now();
   for (const b of $("cards").children) b.onclick = () => { if (performance.now() - at < 350 || G.mode !== "pick") return; const k = b.dataset.k; take(k); if (lvl(k) > 2) award("jurus"); if (UPK.filter((q) => UPS[q][3] && lvl(q)).length > 1) award("gelap"); UPS[k][3] ? SFX.curse() : SFX.heal(); if (G.picks > 1) { G.picks--; return offer(); } G.picks = 0; G.mode = "play"; show(null); go(G.wave + 1); };
@@ -830,24 +851,25 @@ function offer() {
 }
 function gameOver(win) {
   G.mode = "end"; G.menang = win; if (!win) { MAIN.mati++; reach(); } keepMain(); G.mati = G.selam ? G.save : null; G.save = null; G.hint = null; G.banner = null; const id = (x) => x.toLocaleString("id-ID"); let line;
-  if (G.selam) { const d = depthOf(G.wave), rec = d > SB.deep || (d === SB.deep && G.score > SB.score); SB.n++; if (rec) { SB.deep = d; SB.wave = G.wave; SB.score = G.score; } saveS(); line = `${win ? "Tamat! " : ""}Kedalaman ${id(d)} meter, skor ${id(G.score)}. ` + (win ? "Endless terbuka: menyelam sedalam mungkin, tanpa titik simpan." : rec ? (SB.n > 1 ? "Rekor baru!" : "") : `Rekormu ${id(SB.deep)} meter.`); }
+  if (G.harian) { const d = depthOf(G.wave), H = catatHarian(d); line = `Selam harian: ${id(d)} meter, skor ${id(G.score)}. ` + (H.rec ? "Terbaikmu hari ini. " : `Terbaikmu hari ini ${id(H.deep)} meter. `) + (H.n > 1 ? `Sudah ${H.n} hari berturut-turut!` : "Datang lagi besok untuk laut baru."); }
+  else if (G.selam) { const d = depthOf(G.wave), rec = d > SB.deep || (d === SB.deep && G.score > SB.score); SB.n++; if (rec) { SB.deep = d; SB.wave = G.wave; SB.score = G.score; } saveS(); line = `${win ? "Tamat! " : ""}Kedalaman ${id(d)} meter, skor ${id(G.score)}. ` + (win ? "Endless terbuka, begitu juga " + (G.arus < ARUS ? `Arus ${G.arus + 1}` : "semua arus") + " yang lebih susah." : rec ? (SB.n > 1 ? "Rekor baru!" : "") : `Rekormu ${id(SB.deep)} meter.`); }
   else if (G.tide) { const rec = G.wave > TB.wave || (G.wave === TB.wave && G.score > TB.score); if (rec) { TB = { wave: G.wave, score: G.score }; saveZ(); } line = `Endless tide: bertahan sampai gelombang ${G.wave}, skor ${id(G.score)}. ` + (rec ? "Rekor baru!" : `Rekor gelombang ${TB.wave}.`); }
   else { const rec = G.score > G.best; if (rec) { G.best = G.score; try { localStorage.setItem("todak.best", G.best); } catch {} } line = `Skor ${id(G.score)} di gelombang ${G.wave}, kedalaman ${id(depthOf(G.wave))} meter. ` + (rec ? "Rekor baru!" : `Rekor ${id(G.best)}.`); }
   if (win && G.newZone) { line += " Endless tide sekarang terbuka."; G.newZone = 0; }
   $("endT").textContent = win ? "Leviathan tumbang!" : MAIN.nama ? MAIN.nama + " tumbang" : "Kamu tumbang"; $("endP").textContent = line; $("endL").innerHTML = (G.medals || []).slice(0, 8).map((k) => `<li>${medal(k)}<span>${LEN[k][0]}</span></li>`).join(""); G.medals = []; MEDALQ.length = 0; medalT = 0;
-  $("cont").hidden = !win || G.selam; if (PORTAL) { const cp = G.selam && titikKini(), bebas = cp && cp === SB.bebas; $("lanjut").hidden = win || !G.mati || G.lanjut > 0 || (cp && G.mati.wave <= cp.wave); $("lanjut").firstChild.data = cp ? "Ulangi di sini" : "Lanjut dari sini"; $("again").innerHTML = cp ? `${bebas ? (win ? "Endless" : "Endless lagi") : "Lanjut"}<small>${namaTitik(cp)}</small>` : G.selam ? "Selam lagi" : "Main lagi"; $("awal").hidden = !cp || bebas; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
+  $("cont").hidden = !win || G.selam; if (PORTAL) { const cp = G.selam && titikKini(), bebas = cp && cp === SB.bebas; $("lanjut").hidden = !IKLAN.ada() || !!G.harian || win || !G.mati || G.lanjut > 0 || (cp && G.mati.wave <= cp.wave); $("lanjut").firstChild.data = cp ? "Ulangi di sini" : "Lanjut dari sini"; $("again").innerHTML = cp ? `${bebas ? (win ? "Endless" : "Endless lagi") : "Lanjut"}<small>${namaTitik(cp)}</small>` : G.harian ? "Harian lagi<small>laut yang sama</small>" : G.selam ? "Selam lagi" : "Main lagi"; if (G.selam) setorSkor(); $("papanE").hidden = !G.selam || !PAPAN; $("awal").hidden = !cp || bebas; $("other").textContent = G.selam ? "Menu" : "Ganti kedalaman"; G.endAt = performance.now(); } show("end"); $("again").focus({ preventScroll: true }); if (win) SFX.wave();
 }
 function show(id) {
-  for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale", "tujuan"]) $(s).hidden = s !== id;
+  for (const s of ["menu", "zones", "pick", "stop", "end", "book", "tale", "tujuan", "papan"]) $(s).hidden = s !== id;
   $("tut").hidden = !!id || !(G.tut || G.hint) || G.tut?.end > 0; $("full").hidden = !FSBTN || id === "book"; $("pause").hidden = !!id; $("dash").hidden = !!id || !touchUI; if (!id) document.activeElement?.blur?.();
 }
 
 function pause() { if (G.mode !== "play") return; G.mode = "stop"; IN.joy = null; for (const k in keys) keys[k] = 0; $("have").innerHTML = UPK.filter(lvl).map((k) => `<li>${icon(k)}<span>${UPS[k][0]}${UPS[k][3] ? "" : " " + lvl(k)}</span></li>`).join(""); show("stop"); $("resume").focus({ preventScroll: true }); }
 function resume() { G.mode = "play"; show(null); }
 function menu() {
-  G.mode = "menu"; G.save = null; G.tut = null; G.hint = null; G.selam = false; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
+  G.mode = "menu"; G.save = null; G.tut = null; G.hint = null; G.selam = false; G.harian = ""; G.arus = 0; $("dash").classList.remove("ajak"); Object.assign(G, { foes: [], shots: [], gems: [], marks: [], queue: [], tent: [], clouds: [], bolts: [], lures: [], out: 0, ph: null, hearts: [], red: 0, boss: null, banner: null, black: 0, wave: 0, ups: {}, tide: false, tides: [] }); setStage(0); resetPlayer();
   for (const k of ["piranha", "piranha", "piranha", "ubur", "cumi", "buntal"]) { const [x, y] = spot(60); spawn(k, x, y); }
-  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n && !SB.cp; $("start").innerHTML = SB.cp && !SB.bebas ? `Lanjut<small>${namaTitik(SB.cp)}</small>` : "Main"; $("awalM").hidden = !SB.cp || !!SB.bebas; return; } // cerita terbuka setelah sekali main
+  for (const v of document.querySelectorAll(".ver")) v.textContent = "v" + VERSION; show("menu"); $("dash").hidden = true; badge(); drawMe(); if (PORTAL) { $("taleO").hidden = !SB.n && !SB.cp; $("start").innerHTML = SB.cp && !SB.bebas ? `Lanjut<small>${namaTitik(SB.cp)}</small>` : "Main"; $("awalM").hidden = !SB.cp || !!SB.bebas; $("harianM").hidden = !SB.n && !SB.cp; $("harianM").innerHTML = `Harian<small>${ketHarian()}</small>`; $("papanM").hidden = !PAPAN || $("harianM").hidden; return; } // cerita terbuka setelah sekali main
    if (!OPEN) opening(); else if (!MAIN.asked) askName();
 }
 // ---------------------------------------------------------------- buku laut
@@ -1340,20 +1362,55 @@ function zones() {
   $("tideBest").textContent = ZB.open > 3 && TB.wave ? `Rekor: gelombang ${TB.wave}` : ""; show("zones");
 }
 function depart(z) { if (z > ZB.open) return; autoFull(); G.from = z; if (z > ZB.seen) { ZB.seen = z; saveZ(); } tell("awal", () => (z === 4 ? newGame(null, true) : z ? tell(BAB[z], () => skip(z)) : newGame())); }
-for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => { if (!G.selam) return depart(G.from || 0); if (performance.now() - G.endAt > 500) { const T = titikKini(); T ? dariTitik(T) : selam(); } }; $("other").onclick = () => { const s = G.selam; menu(); if (!s) zones(); };
+for (const b of document.querySelectorAll("#zones [data-z]")) b.onclick = () => depart(+b.dataset.z); $("again").onclick = () => { if (!G.selam) return depart(G.from || 0); if (performance.now() - G.endAt > 500) { const T = titikKini(); G.harian ? harian() : T ? dariTitik(T) : selam(); } }; $("other").onclick = () => { const s = G.selam; menu(); if (!s) zones(); };
 
 $("cont").onclick = () => { G.tide = true; G.from = 4; G.tides = [0, 1, 2, 3].map((z) => ({ z, mod: "tenang", a: 0 })); ZB.seen = 4; saveZ(); offer(); };
 // ---- versi portal: mulai Selam, dan lanjut sekali setelah menonton iklan
-function selam() { autoFull(); G.from = 0; newGame(null, true, true); }
+function selam(arus = 0) { autoFull(); G.from = 0; newGame(null, true, true, "", arus); }
+function harian() { autoFull(); G.from = 0; newGame(null, true, true, hariIni()); }
+// catatan harian: tanggal terakhir main, berapa hari berturut-turut, dan hasil terbaik hari itu
+const kemarin = (t) => new Date(Date.parse(t) - 864e5).toISOString().slice(0, 10);
+function catatHarian(d) {
+  const H = SB.hari, t = G.harian; SB.n++;
+  if (!H || H.tgl !== t) SB.hari = { tgl: t, n: H && H.tgl === kemarin(t) ? H.n + 1 : 1, deep: 0, score: 0 };
+  const K = SB.hari, rec = d > K.deep || (d === K.deep && G.score > K.score); if (rec) { K.deep = d; K.score = G.score; } saveS(); return { ...K, rec };
+}
+const ketHarian = () => { const H = SB.hari, t = hariIni(); return H?.tgl === t ? `terbaik ${H.deep.toLocaleString("id-ID")} m` : H?.tgl === kemarin(t) ? `${H.n} hari beruntun` : "laut baru tiap hari"; };
 function dariTitik(T = SB.cp) { autoFull(); newGame({ ...T, ups: { ...T.ups }, tides: T.tides.map((t) => ({ ...t })) }); }
 // setelah pernah tamat, Main menanyakan tujuannya dulu
-function tujuan() { $("tCp").hidden = !SB.cp; if (SB.cp) $("tCp").innerHTML = `Lanjut<small>${namaTitik(SB.cp)}</small>`; $("tBebas").innerHTML = `Endless<small>${namaTitik(SB.bebas)}</small>`; show("tujuan"); }
-// Tempat iklan. Untuk sekarang hanya kartu contoh tiga detik; nanti isi `tonton` diganti panggilan SDK portal, sisanya tidak berubah.
-const IKLAN = { tonton(selesai) { const el = $("iklan"); let n = 3; el.hidden = false; const tik = () => { if (!n) { el.hidden = true; return selesai(); } $("iklanN").textContent = n--; setTimeout(tik, 1000); }; tik(); } };
+function tujuan() { $("tCp").hidden = !SB.cp; if (SB.cp) $("tCp").innerHTML = `Lanjut<small>${namaTitik(SB.cp)}</small>`; $("tBebas").innerHTML = `Endless<small>${namaTitik(SB.bebas)}</small>`; $("tArus").hidden = !SB.arus; $("tArus").innerHTML = `Arus ${SB.arus}<small>lebih cepat dan ramai</small>`; show("tujuan"); }
+// Tempat iklan. Tombolnya hilang selama `ada` bernilai salah, misalnya di masa uji coba portal. Kartu contoh tiga detik bisa dilihat dengan ?iklan; nanti isinya diganti panggilan SDK portal.
+const IKLAN = { ada: () => /[?&]iklan/.test(location.search), tonton(selesai) { const el = $("iklan"); let n = 3; el.hidden = false; const tik = () => { if (!n) { el.hidden = true; return selesai(); } $("iklanN").textContent = n--; setTimeout(tik, 1000); }; tik(); } };
 if (PORTAL) {
   $("lanjut").onclick = () => { const S = G.mati; if (!S || G.lanjut || !$("iklan").hidden || performance.now() - G.endAt < 500) return; audio(); IKLAN.tonton(() => { if (G.mode === "end" && G.mati === S) newGame({ ...S, hp: S.maxHp, score: G.score, lanjut: 1 }); }); };
-  $("awal").onclick = () => { if (performance.now() - G.endAt > 500) { audio(); selam(); } }; $("awalM").onclick = $("tAwal").onclick = () => { audio(); selam(); }; $("tCp").onclick = () => { audio(); dariTitik(); }; $("tBebas").onclick = () => { audio(); dariTitik(SB.bebas); }; $("tX").onclick = () => show("menu");
+  $("awal").onclick = () => { if (performance.now() - G.endAt > 500) { audio(); selam(); } }; $("awalM").onclick = $("tAwal").onclick = () => { audio(); selam(); }; $("tCp").onclick = () => { audio(); dariTitik(); }; $("tBebas").onclick = () => { audio(); dariTitik(SB.bebas); }; $("tX").onclick = () => show("menu"); $("tArus").onclick = () => { audio(); selam(SB.arus); }; $("harianM").onclick = () => { audio(); harian(); };
   if (HP && TOPWIN) addEventListener("pointerup", () => autoFull(), { once: true, capture: true });
+}
+// ---- papan peringkat. Alamat servernya dari <html data-papan>; tanpa itu semua tombolnya hilang. Skor hanya dikirim setelah pemain memilih ikut.
+const PAPAN = PORTAL ? document.documentElement.dataset.papan || "" : "";
+let papanKe = "harian";
+const namaPapan = () => MAIN.nama || "Todak " + SB.pid.slice(0, 4).toUpperCase();
+async function kirimPapan(papan, gel, skor) {
+  if (!PAPAN || !SB.ikut) return; if (!SB.pid) { SB.pid = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join(""); saveS(); }
+  await fetch(PAPAN, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ papan, id: SB.pid, nama: namaPapan(), gel, skor }) });
+}
+function setorSkor() { SB.setor = { papan: G.harian || "endless", gel: G.wave, skor: G.score }; if (SB.ikut) kirimPapan(SB.setor.papan, SB.setor.gel, SB.setor.skor).catch(() => {}); }
+async function bukaPapan(ke = papanKe) {
+  papanKe = ke; const id = (x) => Number(x).toLocaleString("id-ID"), L = $("papanL"); show("papan"); for (const b of document.querySelectorAll("#papan [data-p]")) b.setAttribute("aria-pressed", b.dataset.p === ke);
+  $("papanI").hidden = !!SB.ikut; L.textContent = ""; $("papanP").textContent = "Mengambil peringkat..."; const minta = (bukaPapan.no = (bukaPapan.no || 0) + 1);
+  try {
+    const R = await fetch(`${PAPAN}?papan=${ke === "harian" ? hariIni() : "endless"}&id=${SB.ikut ? SB.pid : ""}`), D = await R.json(); if (!R.ok) throw 0; if (minta !== bukaPapan.no) return;
+    const baris = (o, no) => { const li = document.createElement("li"); if (o.aku) li.className = "aku"; for (const x of [no, o.nama, id(o.dalam) + " m", id(o.skor)]) { const e = document.createElement("span"); e.textContent = x; li.append(e); } return li; };
+    D.atas.forEach((o, i) => L.append(baris(o, i + 1))); if (D.aku && D.aku.no > D.atas.length) L.append(baris({ ...D.aku, aku: true }, D.aku.no));
+    $("papanP").textContent = D.atas.length ? "" : "Belum ada yang masuk. Jadilah yang pertama.";
+  } catch { if (minta === bukaPapan.no) $("papanP").textContent = "Peringkat tidak bisa diambil. Coba lagi sebentar lagi."; }
+}
+if (PORTAL) { const en = document.documentElement.lang === "en", b = $("bhs"); b.textContent = en ? "Indonesia" : "English"; b.onclick = () => { try { localStorage.setItem("todak.bahasa", en ? "id" : "en"); } catch {} location.reload(); }; }
+if (PORTAL) {
+  let asal = "menu"; const buka = (dari) => () => { audio(); asal = dari; bukaPapan(dari === "end" ? (G.harian ? "harian" : "endless") : papanKe); };
+  $("papanM").onclick = buka("menu"); $("papanE").onclick = buka("end"); $("papanX").onclick = () => show(asal); for (const b of document.querySelectorAll("#papan [data-p]")) b.onclick = () => bukaPapan(b.dataset.p);
+  const ikut = async () => { SB.ikut = 1; saveS(); const S = SB.setor; try { if (S) await kirimPapan(S.papan, S.gel, S.skor); } catch {} bukaPapan(); };
+  $("papanI").onclick = () => { audio(); MAIN.nama ? ikut() : askName(ikut); };
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); addEventListener("blur", () => { for (const k in keys) keys[k] = 0; });
 
@@ -1528,7 +1585,7 @@ function hud(ox, oy) {
   for (let i = 0; i < P.shield; i++) cell(IMG.benda, 16, ITEM.gel + 2, 0, 11 + (P.maxHp + i) * 14, 11);
   const wob = P.noCh > 0 ? sin(G.t * 60) * 2 : 0; for (let i = 0; i < maxCh(); i++) { cell(IMG.benda, 16, i < floor(P.ch) ? ITEM.siap : ITEM.belum, 0, 11 + i * 14 + wob, 27); if (i === floor(P.ch)) { g.fillStyle = "#ffd23f"; g.fillRect(5 + i * 14, 35, round(12 * P.re / 0.95), 2); } }
   text(G.score, 5, 41, 2); cell(IMG.benda, 16, 0, 0, 10, 62); text(G.pearls % PEARLS + "/" + PEARLS, 19, 58, 2, "huruf");
-  const right = VW - 4, by = Math.ceil(58 / Z); text("GEL " + G.wave, right, by, 2, "huruf", 1); text(depthOf(G.wave) + " M", right, by + 15, 2, "huruf", 1); if (mod() !== "tenang") text(MODS[mod()][0], right, by + 30, 2, "huruf_gold", 1);
+  const right = VW - 4, by = Math.ceil(58 / Z); text("GEL " + G.wave, right, by, 2, "huruf", 1); text(depthOf(G.wave) + " M", right, by + 15, 2, "huruf", 1); if (mod() !== "tenang") text(MODS[mod()][0], right, by + 30, 2, "huruf_gold", 1); if (G.arus) text("ARUS " + G.arus, right, by + (mod() !== "tenang" ? 45 : 30), 2, "huruf_red", 1);
   if (G.boss) { const w = min(170, VW - 40), x = round((VW - w) / 2), y = VH - 16 - (touchUI && VW < VH ? 60 : 0); g.fillStyle = "#10203f"; g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = "#46557b"; g.fillRect(x, y, w, 6); g.fillStyle = "#e0364c"; g.fillRect(x, y, round(w * G.boss.hp / G.boss.max), 6); g.fillStyle = "#ff8458"; g.fillRect(x, y, round(w * G.boss.hp / G.boss.max), 2); }
   if (G.banner) { const t = G.banner.t, s = VW < 230 ? 3 : 4, slide = max(0, (t - 1.75) * 4) ** 2 * VW; text(G.banner.s, VW / 2 + slide, VH * 0.27, G.banner.s.length * 4 * s > VW - 10 ? s - 1 : s, "huruf_gold", 0.5); }
   if (IN.joy && G.mode === "play") { const j = IN.joy; const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(round(x), round(y), r, 0, TAU); g.fill(); }; g.globalAlpha = 0.45; dot(j.x / Z, j.y / Z, 46 / Z, "#10203f"); g.globalAlpha = 0.9; dot((j.x + j.dx) / Z, (j.y + j.dy) / Z, 20 / Z, "#e4f8d8"); g.globalAlpha = 1; }
@@ -1545,5 +1602,5 @@ function frame(now) {
 function boot(d) { load.then(() => { drawMute(); catchUp(); if (d?.wave) MAIN.asked ||= 2; menu(); if (MAIN.asked === 2) MAIN.asked = 0; if (d?.wave) { newGame(d); pause(); } else if (PORTAL && !SB.n && !SB.cp) selam(); requestAnimationFrame(frame); }).catch((e) => { $("galat").textContent = e.message + ". Muat ulang halaman."; $("galat").hidden = false; }); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => (G.mode === "end" || G.mode === "menu" || G.mode === "book" || (G.mode === "story" && !G.save) ? {} : G.save || {}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-window.TODAK = { tamat, tujuan, selam, dariTitik, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
+window.TODAK = { harian, hariIni, acakDari, waveList, tamat, tujuan, selam, dariTitik, SB: () => SB, G, P, IN, keys, newGame, startWave, dash, update, spawn, armored, skip, wake, noise, weakLeft, popLure, dive, setStage, pals, offer, addTent, isBoss, BOOK, FOEBOOK, BOSSBOOK, SKILL, demoStart, demoFrame, demo: () => DEMO, openBook, turn, leaves: () => leaves, at: () => at, ST, ZB, tideOf, zones, depart, eff, MODS, AU, DOOM, doom, PLOT, calmStep, tell, TALE, STORY, SEEN, MAIN: () => MAIN, LEN, LENK, award, lenN, isFull, startTut, endTut, gameOver, cleared, damage };
 }
